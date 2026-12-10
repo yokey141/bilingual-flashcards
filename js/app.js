@@ -13,6 +13,7 @@
     settings: "bf.v2.settings",
     daily: "bf.v2.daily",
     stats: "bf.v2.stats",
+    sessions: "bf.v2.sessions",
   };
   const DAY = 24 * 60 * 60 * 1000;
   const LANGS = ["ja", "en"];
@@ -236,6 +237,7 @@
       "home.todayCount": "{n} words to review today",
       "home.nothing": "All caught up! Nice work.",
       "home.start": "Start",
+      "home.continue": "Continue ({n} left)",
       "home.practiceCat": "Practice every {cat} word",
       "home.decks": "Your decks",
       "home.new": "New",
@@ -351,6 +353,7 @@
       "home.todayCount": "今日の復習：{n} 語",
       "home.nothing": "全部終わりました。おつかれさま！",
       "home.start": "スタート",
+      "home.continue": "続きから（残り {n} 語）",
       "home.practiceCat": "「{cat}」の言葉を全部練習",
       "home.decks": "デッキ",
       "home.new": "新規",
@@ -546,13 +549,17 @@
     if (!b || b.dataset.mode === settings.mode) return;
     setMode(b.dataset.mode);
   });
+  // Each mode remembers the screen you were on, so switching back takes you
+  // right where you left off (study sessions are saved too, see below).
   function setMode(m) {
+    settings.lastRoute = settings.lastRoute || {};
+    settings.lastRoute[settings.mode] = location.hash || "#/";
     settings.mode = m;
     saveSettings();
     applyChrome();
-    // Decks and study sessions belong to one mode, so go home when switching from them.
-    if (/^#\/(study|practice|deck)\//.test(location.hash)) location.hash = "#/";
-    else render();
+    const back = settings.lastRoute[m] || "#/";
+    if ((location.hash || "#/") === back) render();
+    else location.hash = back;
   }
 
   function download(filename, text, type) {
@@ -725,7 +732,43 @@
   }
 
   // ---------- Study session ----------
-  let session = null;
+  // One session per mode is saved (which words are left, how many done),
+  // so you can switch language, leave, or even close the page and resume.
+  let session = null; // the live session on screen
+  const savedSessions = load(KEY.sessions, {});
+  function persistSession() {
+    if (!session) return;
+    savedSessions[session.mode] = {
+      id: session.id, route: session.route, date: session.date, keys: session.queue.map((i) => i.key),
+      done: session.done, remembered: session.remembered, total: session.total, flipped: session.flipped,
+    };
+    save(KEY.sessions, savedSessions);
+  }
+  function dropSession(mode) {
+    delete savedSessions[mode];
+    save(KEY.sessions, savedSessions);
+  }
+  function resolveKey(key) {
+    const i = key.indexOf("|");
+    const d = findDeck(key.slice(0, i));
+    const c = d && d.cards.find((x) => x.id === key.slice(i + 1));
+    return c ? { deck: d, card: c, key } : null;
+  }
+  function savedFor(mode) {
+    const st = savedSessions[mode];
+    return st && st.date === todayStr() && st.keys && st.keys.length ? st : null;
+  }
+  function restoreSession(id) {
+    const st = savedFor(settings.mode);
+    if (!st || st.id !== id) return null;
+    const queue = st.keys.map(resolveKey).filter(Boolean);
+    if (!queue.length) return null;
+    return {
+      id, route: st.route, date: st.date, mode: settings.mode, queue, done: st.done || 0, remembered: st.remembered || 0,
+      total: Math.max(st.total || 0, queue.length), flipped: !!st.flipped, scheduling: /:due(:|$)/.test(id), reaction: null,
+    };
+  }
+  const sessionId = (target, kind) => target + ":" + kind + (target === "all" ? ":" + settings.cat : "");
 
   function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -776,7 +819,7 @@
         queue.splice(pos, 0, item);
       });
     }
-    return { id: target + ":" + kind, queue, done: 0, remembered: 0, total: queue.length, flipped: false, scheduling: kind === "due", reaction: null, streakUp: false };
+    return { id: sessionId(target, kind), route: location.hash, date: todayStr(), mode: settings.mode, queue, done: 0, remembered: 0, total: queue.length, flipped: false, scheduling: kind === "due", reaction: null, streakUp: false };
   }
 
   function renderStudy(target, kind) {
@@ -789,7 +832,11 @@
         applyChrome();
       }
     }
-    if (!session || session.id !== target + ":" + kind) session = buildSession(target, kind);
+    const sid = sessionId(target, kind);
+    if (!session || session.id !== sid || session.mode !== settings.mode) {
+      session = restoreSession(sid) || buildSession(target, kind);
+      persistSession();
+    }
     const s = session;
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
     const bar =
@@ -809,6 +856,7 @@
           '<div class="streak-card">' + '<div class="streak-big">' + esc(t("streak.days", { n: currentStreak() })) + "</div>" + weekDots() + "</div>" +
           '<div class="row center"><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
       }
+      dropSession(settings.mode);
       session = null;
       return;
     }
@@ -864,6 +912,7 @@
     const flip = () => {
       if (s.flipped) return;
       s.flipped = true;
+      persistSession();
       renderStudy(target, kind);
     };
     document.getElementById("card").addEventListener("click", flip);
@@ -905,6 +954,7 @@
         ? { mood: "happy", text: pick(t("study.cheerGood")) }
         : { mood: "oops", text: pick(t("study.cheerBad")) };
       s.flipped = false;
+      persistSession();
       renderStudy(target, kind);
     }
     s.keyHandler = (e) => {
@@ -940,6 +990,7 @@
     });
     saveDecks(); // keeps any categories guessed just now
     const streak = currentStreak();
+    const resume = savedFor(settings.mode);
 
     let html = '<section class="hero panel"><div class="hero-top">' + mascot(dueTotal ? "calm" : "happy", 84) +
       '<div class="hero-text"><div class="muted">' + esc(t("home.hello")) + "</div>" +
@@ -951,7 +1002,8 @@
         '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + esc(k === "all" ? t("cat.all") : catLabel(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
       ).join("") + "</div>" +
       '<div class="row hero-actions">' +
-      (dueTotal ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
+      (resume ? '<a class="btn btn-primary btn-big" href="#/resume">' + esc(t("home.continue", { n: resume.keys.length })) + " →</a>" : "") +
+      (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
     html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a></div>";
@@ -1276,6 +1328,7 @@
       progress = {};
       stats = { streak: 0, best: 0, last: null, days: [] };
       localStorage.removeItem(KEY.daily);
+      LANGS.forEach(dropSession);
       save(KEY.stats, stats);
       saveDecks();
       saveProgress();
@@ -1292,6 +1345,17 @@
   function render() {
     const h = location.hash || "#/";
     let m;
+    if (h === "#/resume") {
+      // Jump back into this mode's saved session (with the category it was started with).
+      const st = savedFor(settings.mode);
+      if (!st) return location.replace("#/");
+      const parts = st.id.split(":");
+      if (parts[0] === "all" && parts[2]) {
+        settings.cat = parts[2];
+        saveSettings();
+      }
+      return location.replace(st.route || "#/");
+    }
     if ((m = h.match(/^#\/study\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "due");
     else if ((m = h.match(/^#\/practice\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "practice");
     else if ((m = h.match(/^#\/deck\/(.+)$/))) renderDeck(decodeURIComponent(m[1]));
