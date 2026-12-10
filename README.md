@@ -1,22 +1,22 @@
-# Bilingual Flashcards ・ 日英フラッシュカード
+# Kotoba Flash ・ ことばフラッシュ
 
-Free Japanese ⇄ English flashcards for bilinguals and learners, in either direction.
+Flashcards for Japanese–English bilinguals who want to **keep both languages sharp, and grow them**.
 
-**Features**
+## How it works
 
-- **Study either way:** Japanese → English, English → Japanese, or both.
-- **Furigana:** write `日本[にほん]語[ご]` and the reading appears above the kanji. Show it always, only on the answer, or never.
-- **Spaced repetition:** rate each card *Again / Hard / Good / Easy* and the app schedules the next review for just before you'd forget it.
-- **Audio:** tap 🔊 to hear the Japanese or English read aloud (uses your device's built-in voices).
-- **Your own decks:** add cards one by one, or paste many at once from a spreadsheet.
-- **Share decks:** download a deck as a `.csv` file and send it to a friend; they import it with one click.
-- **Bilingual interface:** switch the whole app between English and 日本語.
-- **Starter decks:** everyday basics, food, travel, and "tricky katakana" (和製英語 like マンション and クレーム).
-- **No account, no server:** everything is saved in your browser. Use *Settings → Backup* to move to another device.
+- **Two modes, switched at the top:** 日本語 mode and English mode. Japanese words are explained in Japanese and English words in English, so each language is practised on its own. The menus change language with the mode.
+- **Remembered or Forgot:** look at the word, tap to see its meaning, then press 😎 *Remembered* or 😵 *Forgot*. Words you remember come back later and later (tomorrow, in 3 days, then about 2.5× longer each time). Words you forget come back in a few cards and start over.
+- **Toughest words ranking 🏆:** shows the words you forget most, from hardest to easiest, with a button to drill the top 20.
+- **Add words as you meet them ＋:** one tap from anywhere. They go into *My words* (マイ単語) unless you pick another deck.
+- **Categories, sorted automatically:** 💼 Business, 💗 Feelings & people, 🧠 Thinking & logic, 🎭 Idioms, 🏠 Everyday. New words are put into a category automatically from their meaning (you can change it). Tap a category on the home screen to focus on it.
+- **Daily streak 🔥:** study at least one word a day to keep your streak going. The home screen shows your last 7 days and your best streak.
+- **100-word templates** for each language to try the app with.
+- Furigana with `漢字[かんじ]`, 🔊 audio, decks you can share as `.csv`, and backup/restore in Settings.
+- **No account, no server:** everything is saved in your browser.
 
 ## Try it on your computer
 
-Download the files and double-click `index.html`. That's it — no install needed.
+Download the files and double-click `index.html`.
 
 ## Publish it free with GitHub Pages
 
@@ -27,13 +27,14 @@ Download the files and double-click `index.html`. That's it — no install neede
 
 (Free GitHub accounts can only use Pages on **public** repositories.)
 
-## Card file format (CSV)
+## Deck file format (CSV)
 
-One card per line. Only the first two columns are required:
+One word per line. Only `word` and `meaning` are required; `category` is guessed if left empty.
 
 ```
-japanese,english,example_ja,example_en,notes
-猫[ねこ],Cat,猫[ねこ]が好[す]きです。,I like cats.,
+word,reading,meaning,example,notes,category
+曖昧,あいまい,はっきりしないこと。,曖昧[あいまい]な返事[へんじ]。,,thinking
+ubiquitous,adj.,Found everywhere.,Smartphones are ubiquitous.,,daily
 ```
 
 ## Project layout
@@ -41,6 +42,6 @@ japanese,english,example_ja,example_en,notes
 | File | What it does |
 | --- | --- |
 | `index.html` | The page itself |
-| `css/style.css` | Colours and layout (supports dark mode) |
+| `css/style.css` | Colours and layout |
 | `js/app.js` | All of the app's logic |
-| `js/starter-decks.js` | The decks new users start with — edit this to change them |
+| `js/starter-decks.js` | The two 100-word templates and their categories |

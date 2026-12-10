@@ -1,4 +1,6 @@
-/* Bilingual Flashcards — a small, dependency-free flashcard app.
+/* Bilingual Flashcards — keep your Japanese and English sharp.
+ * Two modes: 日本語 mode (Japanese words explained in Japanese) and
+ * English mode (English words explained in English).
  * Everything is stored in the browser (localStorage). No server needed.
  */
 (function () {
@@ -6,19 +8,21 @@
 
   // ---------- Storage ----------
   const KEY = {
-    decks: "bf.v1.decks",
-    progress: "bf.v1.progress",
-    settings: "bf.v1.settings",
-    daily: "bf.v1.daily",
+    decks: "bf.v2.decks",
+    progress: "bf.v2.progress",
+    settings: "bf.v2.settings",
+    daily: "bf.v2.daily",
+    stats: "bf.v2.stats",
   };
   const DAY = 24 * 60 * 60 * 1000;
+  const LANGS = ["ja", "en"];
 
   const DEFAULT_SETTINGS = {
-    uiLang: (navigator.language || "en").toLowerCase().startsWith("ja") ? "ja" : "en",
-    direction: "ja-en", // ja-en | en-ja | both
-    furigana: "always", // always | answer | never
+    mode: (navigator.language || "en").toLowerCase().startsWith("ja") ? "ja" : "en",
     newPerDay: 20,
+    readingOnFront: false, // Japanese mode: show the reading before you flip
     autoSpeak: false,
+    cat: "all", // category filter on the home screen
   };
 
   function load(key, fallback) {
@@ -40,22 +44,95 @@
   let decks = load(KEY.decks, null);
   let progress = load(KEY.progress, {});
   let settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY.settings, {}));
+  let stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, load(KEY.stats, {}));
 
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
-  function starterDecks() {
+  // ---------- Categories ----------
+  // Words are sorted into categories automatically from what they mean.
+  // The guess uses keyword lists below; you can always change it by hand.
+  const CATEGORIES = ["business", "feelings", "thinking", "idioms", "daily"];
+  const CAT_ICON = { business: "💼", feelings: "💗", thinking: "🧠", idioms: "🎭", daily: "🏠" };
+  const CAT_KEYWORDS = {
+    business: [
+      "business", "company", "work", "job", "office", "meeting", "client", "customer", "boss", "manager", "employee", "staff",
+      "contract", "budget", "project", "deadline", "market", "sales", "profit", "negotiat", "deal", "team", "workflow",
+      "approval", "invest", "financ", "policy", "rules", "proposal", "revenue", "plan", "public support", "career", "hire",
+      "仕事", "会社", "社員", "上司", "会議", "取引", "顧客", "先方", "契約", "予算", "交渉", "経営", "事業", "業務", "職場",
+      "社長", "部下", "ビジネス", "手続", "支払", "締め切り", "締切", "提出", "打ち合わせ", "営業", "売上", "利益", "方針",
+      "政府", "関係者", "従事", "費用", "景気", "対応",
+    ],
+    feelings: [
+      "feel", "emotion", "happy", "sad", "anxious", "fear", "angry", "embarrass", "nervous", "mood", "personality", "kind",
+      "sociable", "reserved", "calm", "excit", "love", "worry", "longing", "sympathy", "satisf", "comfort", "mercif", "polite",
+      "気持ち", "心", "感じ", "不安", "怖", "嬉し", "うれし", "悲し", "怒", "恥ずかし", "性格", "愛想", "遠慮", "感動", "気分",
+      "落ち着", "嫌", "心配", "楽し", "未練", "居心地", "厚かまし", "冷た", "いたわ", "うろたえ", "じれった", "温ま",
+    ],
+    thinking: [
+      "idea", "argument", "evidence", "reason", "logic", "theory", "interpret", "claim", "opinion", "contradict", "conclusion",
+      "analy", "examin", "think", "understand", "realiz", "believe", "true", "probable", "possible", "certain", "explain",
+      "information", "meaning",
+      "考え", "意見", "理由", "根拠", "判断", "理解", "論", "予想", "見込み", "認識", "証拠", "納得", "推し量", "はっきり",
+      "必ずしも", "定説", "意向", "わかる",
+    ],
+  };
+  function guessCategory(card, lang) {
+    const word = String(card.word || "");
+    const reading = String(card.reading || "").toLowerCase();
+    if (reading === "idiom") return "idioms";
+    if (lang === "en" && word.trim().split(/\s+/).length >= 3) return "idioms";
+    if (lang === "ja" && (/^[一-鿿]{4}$/.test(word) || /[一-鿿].*[がにを].+/.test(word))) return "idioms";
+    const text = (word + " " + plainKanji(card.meaning) + " " + plainKanji(card.example) + " " + plainKanji(card.notes)).toLowerCase();
+    let best = "daily";
+    let bestScore = 0;
+    Object.keys(CAT_KEYWORDS).forEach((cat) => {
+      const score = CAT_KEYWORDS[cat].reduce((n, kw) => n + (text.includes(kw) ? 1 : 0), 0);
+      if (score > bestScore) {
+        best = cat;
+        bestScore = score;
+      }
+    });
+    return best;
+  }
+  function catOf(card, lang) {
+    if (!card.cat || CATEGORIES.indexOf(card.cat) < 0) card.cat = guessCategory(card, lang);
+    return card.cat;
+  }
+
+  function templateDecks() {
+    const overrides = window.STARTER_CATEGORIES || {};
     return (window.STARTER_DECKS || []).map((d) => ({
       id: d.id,
+      lang: d.lang,
       name: d.name,
       description: d.description || "",
-      cards: d.cards.map((c, i) => ({ id: d.id + "-" + i, ja: c[0], en: c[1], exJa: c[2] || "", exEn: c[3] || "", notes: c[4] || "" })),
+      cards: d.cards.map((c, i) => {
+        const card = { id: d.id + "-" + i, word: c[0], reading: c[1] || "", meaning: c[2] || "", example: c[3] || "", notes: c[4] || "" };
+        card.cat = overrides[c[0]] || "daily";
+        return card;
+      }),
     }));
+  }
+  function myWordsDeck(lang) {
+    return {
+      id: "mine-" + lang,
+      lang,
+      name: lang === "ja" ? "マイ単語" : "My words",
+      description: lang === "ja" ? "出会った新しい言葉をここに。" : "New words you run into go here.",
+      cards: [],
+    };
+  }
+  function ensureMyWords() {
+    LANGS.forEach((l) => {
+      if (!decks.some((d) => d.id === "mine-" + l)) decks.unshift(myWordsDeck(l));
+    });
   }
 
   if (!Array.isArray(decks)) {
-    decks = starterDecks();
+    decks = templateDecks();
+    ensureMyWords();
     save(KEY.decks, decks);
   }
 
@@ -63,10 +140,20 @@
   const saveProgress = () => save(KEY.progress, progress);
   const saveSettings = () => save(KEY.settings, settings);
   const findDeck = (id) => decks.find((d) => d.id === id);
+  const modeDecks = () => decks.filter((d) => d.lang === settings.mode);
+  const pkey = (deckId, cardId) => deckId + "|" + cardId;
+  const inFilter = (card, lang) => settings.cat === "all" || catOf(card, lang) === settings.cat;
 
-  function todayStr() {
-    const d = new Date();
+  function dateStr(d) {
     return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function todayStr() {
+    return dateStr(new Date());
+  }
+  function daysAgoStr(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return dateStr(d);
   }
   function startOfToday() {
     const d = new Date();
@@ -84,6 +171,41 @@
     save(KEY.daily, dd);
   }
 
+  // ---------- Streak ----------
+  // A day counts once you review at least one word.
+  function currentStreak() {
+    return stats.last === todayStr() || stats.last === daysAgoStr(1) ? stats.streak : 0;
+  }
+  function recordStudyDay() {
+    const today = todayStr();
+    if (stats.last === today) return false;
+    stats.streak = stats.last === daysAgoStr(1) ? stats.streak + 1 : 1;
+    stats.best = Math.max(stats.best || 0, stats.streak);
+    stats.last = today;
+    stats.days = (stats.days || []).concat(today).slice(-60);
+    save(KEY.stats, stats);
+    renderStreakBadge();
+    return true;
+  }
+  function renderStreakBadge() {
+    const el = document.getElementById("streak");
+    const n = currentStreak();
+    el.textContent = "🔥 " + n;
+    el.title = t("streak.title", { n });
+    el.classList.toggle("cold", stats.last !== todayStr());
+  }
+  function weekDots() {
+    const labels = t("streak.week");
+    let html = '<div class="week">';
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const on = (stats.days || []).indexOf(dateStr(d)) >= 0;
+      html += '<div class="day' + (on ? " on" : "") + (i === 0 ? " today" : "") + '"><span>' + (on ? "🔥" : "") + "</span><small>" + esc(labels[d.getDay()]) + "</small></div>";
+    }
+    return html + "</div>";
+  }
+
   // ---------- Text helpers ----------
   const KANJI = "[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF々〆ヵヶ]+";
   const FURI_RE = new RegExp("(" + KANJI + ")\\[([^\\]]+)\\]", "g");
@@ -95,185 +217,224 @@
   function ruby(s) {
     return esc(s).replace(FURI_RE, "<ruby>$1<rt>$2</rt></ruby>");
   }
-  // Text with kanji only (no readings)
   function plainKanji(s) {
     return String(s || "").replace(FURI_RE, "$1");
   }
-  // Text with readings instead of kanji (best for speech)
   function plainReading(s) {
     return String(s || "").replace(FURI_RE, "$2");
   }
 
-  // ---------- i18n ----------
+  // ---------- i18n (the interface follows the mode) ----------
   const STR = {
     en: {
-      "nav.decks": "Decks",
+      "nav.add": "Add word",
+      "nav.ranking": "Ranking",
       "nav.settings": "Settings",
-      footer: "Your progress is saved in this browser only. Use Settings → Backup to move it.",
-      "home.title": "Your decks",
-      "home.intro": "Pick a deck to study. Cards come back just before you would forget them.",
+      "nav.home": "Home",
+      footer: "Your words and progress are saved in this browser only.",
+      "home.hello": "Ready to keep your English sharp?",
+      "home.todayCount": "{n} words to review today",
+      "home.nothing": "All caught up! Nice work.",
+      "home.start": "Start",
+      "home.practiceCat": "Practice every {cat} word",
+      "home.decks": "Your decks",
       "home.new": "New",
       "home.due": "Due",
-      "home.total": "cards",
+      "home.total": "words",
       "home.study": "Study",
       "home.edit": "Edit",
       "home.newDeck": "+ New deck",
       "home.importFile": "Import deck file",
       "home.importHelp": "Got a .csv deck from a friend? Import it here.",
-      "home.empty": "No decks yet. Create one!",
-      "study.showAnswer": "Show answer",
-      "study.tap": "Tap the card or press Space",
-      "study.again": "Again",
-      "study.hard": "Hard",
-      "study.good": "Good",
-      "study.easy": "Easy",
+      "home.focus": "Focus on",
+      "cat.all": "All",
+      "cat.business": "Business",
+      "cat.feelings": "Feelings & people",
+      "cat.thinking": "Thinking & logic",
+      "cat.idioms": "Idioms",
+      "cat.daily": "Everyday",
+      "cat.auto": "Auto (guess for me)",
+      "streak.title": "{n}-day streak",
+      "streak.days": "{n}-day streak!",
+      "streak.zero": "Study today to start a streak!",
+      "streak.best": "Best: {n} days",
+      "streak.week": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+      "streak.up": "🔥 Streak: {n} days!",
+      "study.showAnswer": "Show meaning",
+      "study.tap": "Do you know it? Tap to check.",
+      "study.forgot": "Forgot",
+      "study.remembered": "Remembered",
+      "study.next": "again {t}",
       "study.left": "{n} left",
-      "study.back": "← Decks",
-      "study.prompt.ja": "Japanese",
-      "study.prompt.en": "English",
+      "study.back": "← Home",
       "study.doneTitle": "All done for now!",
-      "study.doneText": "You reviewed {n} cards. Come back later for more.",
-      "study.nothing": "Nothing to review in this deck right now.",
-      "study.nothingHint": "New cards appear each day. You can raise the daily limit in Settings.",
-      "study.practice": "Practice all cards anyway",
-      "study.min": "<1m",
-      "study.d": "{n}d",
-      "study.mo": "{n}mo",
+      "study.doneText": "You remembered {r} of {n} words.",
+      "study.nothing": "Nothing to review right now.",
+      "study.nothingHint": "New words appear each day. You can raise the daily limit in Settings.",
+      "study.practice": "Practice all words anyway",
+      "study.min": "in a minute",
+      "study.d1": "tomorrow",
+      "study.d": "in {n} days",
+      "study.mo": "in {n} months",
+      "study.cheerGood": ["Nice!", "You got it!", "Sharp!", "Boom!", "Yes!"],
+      "study.cheerBad": ["No worries!", "Next time!", "It'll stick!", "Almost!"],
+      "study.example": "Example",
+      "study.notes": "Note",
+      "add.title": "Add a new word",
+      "add.intro": "Ran into a word you didn't know? Save it here so it comes back for review.",
+      "add.deck": "Deck",
+      "form.word": "Word or phrase",
+      "form.reading": "Part of speech (optional)",
+      "form.meaning": "Meaning (in English)",
+      "form.example": "Example sentence (optional)",
+      "form.notes": "Notes (optional)",
+      "form.cat": "Category",
+      "form.add": "Add word",
+      "form.update": "Save changes",
+      "form.cancel": "Cancel",
+      "form.need": "Please fill in the word and its meaning.",
+      "form.editTitle": "Edit word",
+      "form.addedTo": "Added to {cat}!",
       "deck.title": "Edit deck",
       "deck.name": "Deck name",
       "deck.desc": "Description",
       "deck.save": "Save",
-      "deck.addCard": "Add a card",
-      "deck.editCard": "Edit card",
-      "deck.ja": "Japanese",
-      "deck.jaHelp": "Add furigana in brackets after kanji: 日本[にほん]語[ご]",
-      "deck.en": "English",
-      "deck.exJa": "Example sentence (Japanese, optional)",
-      "deck.exEn": "Example sentence (English, optional)",
-      "deck.notes": "Notes (optional)",
-      "deck.add": "Add card",
-      "deck.update": "Save changes",
-      "deck.cancel": "Cancel",
-      "deck.cards": "Cards ({n})",
+      "deck.words": "Words ({n})",
       "deck.del": "Delete",
       "deck.edit": "Edit",
-      "deck.bulk": "Add many cards at once",
-      "deck.bulkHelp": "Paste from a spreadsheet or CSV. One card per line: Japanese, English, example (JA), example (EN), notes.",
-      "deck.bulkBtn": "Add these cards",
+      "deck.bulk": "Add many words at once",
+      "deck.bulkHelp": "Paste from a spreadsheet or CSV. One word per line: word, part of speech, meaning, example, notes. Categories are guessed automatically.",
+      "deck.bulkBtn": "Add these words",
       "deck.export": "Download deck (.csv)",
       "deck.resetProgress": "Reset progress",
       "deck.deleteDeck": "Delete deck",
-      "deck.confirmDelete": "Delete this deck and all its cards? This cannot be undone.",
+      "deck.confirmDelete": "Delete this deck and all its words? This cannot be undone.",
       "deck.confirmReset": "Forget all study progress for this deck?",
-      "deck.confirmCard": "Delete this card?",
-      "deck.needBoth": "Please fill in both Japanese and English.",
-      "deck.preview": "Preview",
+      "deck.confirmCard": "Delete this word?",
+      "rank.title": "Toughest words",
+      "rank.intro": "The words you forget most, from hardest to easiest.",
+      "rank.empty": "No data yet. Study a few words and your ranking will appear here.",
+      "rank.forgot": "forgot {f} of {n}",
+      "rank.practice": "Practice the top {n}",
       "settings.title": "Settings",
-      "settings.ui": "Interface language",
-      "settings.direction": "Study direction",
-      "settings.dir.ja-en": "Japanese → English",
-      "settings.dir.en-ja": "English → Japanese",
-      "settings.dir.both": "Both",
-      "settings.dirHelp": "\"Both\" studies every card in each direction, tracked separately.",
-      "settings.furigana": "Furigana (reading above kanji)",
-      "settings.furi.always": "Always show",
-      "settings.furi.answer": "Show on answer only",
-      "settings.furi.never": "Never show",
-      "settings.newPerDay": "New cards per day (per deck)",
-      "settings.autoSpeak": "Read cards aloud automatically",
+      "settings.mode": "Mode",
+      "settings.newPerDay": "New words per day (per deck)",
+      "settings.readingOnFront": "Japanese mode: show the reading before flipping",
+      "settings.autoSpeak": "Read words aloud automatically",
       "settings.on": "On",
       "settings.off": "Off",
       "settings.backup": "Backup",
-      "settings.backupHelp": "Download everything (decks + progress) as one file, then load it on another device or browser.",
+      "settings.backupHelp": "Download all your decks and progress as one file, then load it on another device or browser.",
       "settings.export": "Download backup",
       "settings.import": "Load backup",
-      "settings.restore": "Add starter decks again",
+      "settings.restore": "Restore the 100-word templates",
       "settings.resetAll": "Erase everything",
       "settings.confirmResetAll": "Erase all decks and progress and start fresh?",
       "settings.confirmImport": "Replace all current decks and progress with this backup?",
       "toast.saved": "Saved",
-      "toast.added": "Added {n} card(s)",
-      "toast.imported": "Imported \"{name}\" ({n} cards)",
-      "toast.bad": "Couldn't read that file",
-      "toast.restored": "Starter decks added",
+      "toast.added": "Added {n}!",
+      "toast.imported": "Imported \"{name}\" ({n} words)",
+      "toast.bad": "Couldn't read that",
+      "toast.restored": "Templates restored",
       "toast.saveFailed": "Couldn't save (browser storage full or blocked)",
       "toast.noVoice": "Your browser has no voice for this language",
-      "speak": "Play audio",
+      speak: "Play audio",
+      notFound: "Not found",
     },
     ja: {
-      "nav.decks": "デッキ",
+      "nav.add": "単語を追加",
+      "nav.ranking": "ランキング",
       "nav.settings": "設定",
-      footer: "学習データはこのブラウザ内だけに保存されます。別の端末へは「設定 → バックアップ」で移せます。",
-      "home.title": "デッキ一覧",
-      "home.intro": "学習するデッキを選んでください。忘れかけた頃にカードが再び出てきます。",
+      "nav.home": "ホーム",
+      footer: "単語と学習記録はこのブラウザの中だけに保存されます。",
+      "home.hello": "今日も日本語をみがこう！",
+      "home.todayCount": "今日の復習：{n} 語",
+      "home.nothing": "全部終わりました。おつかれさま！",
+      "home.start": "スタート",
+      "home.practiceCat": "「{cat}」の言葉を全部練習",
+      "home.decks": "デッキ",
       "home.new": "新規",
       "home.due": "復習",
-      "home.total": "枚",
-      "home.study": "学習する",
+      "home.total": "語",
+      "home.study": "学習",
       "home.edit": "編集",
       "home.newDeck": "＋ 新しいデッキ",
       "home.importFile": "デッキを読み込む",
       "home.importHelp": "友達からもらった .csv のデッキはここから読み込めます。",
-      "home.empty": "デッキがありません。作ってみましょう！",
-      "study.showAnswer": "答えを見る",
-      "study.tap": "カードをタップ、またはスペースキー",
-      "study.again": "もう一度",
-      "study.hard": "難しい",
-      "study.good": "正解",
-      "study.easy": "簡単",
-      "study.left": "残り {n} 枚",
-      "study.back": "← デッキ",
-      "study.prompt.ja": "日本語",
-      "study.prompt.en": "英語",
-      "study.doneTitle": "今日の分は終わりです！",
-      "study.doneText": "{n} 枚復習しました。また後で来てください。",
-      "study.nothing": "今このデッキで復習するカードはありません。",
-      "study.nothingHint": "新しいカードは毎日追加されます。1日の枚数は設定で増やせます。",
-      "study.practice": "全カードを練習する",
-      "study.min": "1分未満",
-      "study.d": "{n}日",
-      "study.mo": "{n}か月",
+      "home.focus": "ジャンルをしぼる",
+      "cat.all": "すべて",
+      "cat.business": "ビジネス",
+      "cat.feelings": "気持ち・人柄",
+      "cat.thinking": "考え・論理",
+      "cat.idioms": "慣用句・四字熟語",
+      "cat.daily": "日常",
+      "cat.auto": "自動（おまかせ）",
+      "streak.title": "{n}日連続",
+      "streak.days": "{n}日連続！",
+      "streak.zero": "今日学習して連続記録をスタート！",
+      "streak.best": "最高記録：{n}日",
+      "streak.week": ["日", "月", "火", "水", "木", "金", "土"],
+      "streak.up": "🔥 {n}日連続！",
+      "study.showAnswer": "意味を見る",
+      "study.tap": "わかるかな？タップして確認。",
+      "study.forgot": "忘れた",
+      "study.remembered": "覚えてた",
+      "study.next": "次は{t}",
+      "study.left": "残り {n} 語",
+      "study.back": "← ホーム",
+      "study.doneTitle": "今日の分はおしまい！",
+      "study.doneText": "{n} 語中 {r} 語を覚えていました。",
+      "study.nothing": "今は復習する言葉がありません。",
+      "study.nothingHint": "新しい言葉は毎日追加されます。1日の数は設定で増やせます。",
+      "study.practice": "全部の言葉を練習する",
+      "study.min": "すぐ",
+      "study.d1": "明日",
+      "study.d": "{n}日後",
+      "study.mo": "{n}か月後",
+      "study.cheerGood": ["やった！", "さすが！", "その調子！", "バッチリ！", "いいね！"],
+      "study.cheerBad": ["ドンマイ！", "次こそ！", "大丈夫！", "おしい！"],
+      "study.example": "例文",
+      "study.notes": "メモ",
+      "add.title": "新しい言葉を追加",
+      "add.intro": "知らない言葉に出会ったら、ここに保存。あとで復習に出てきます。",
+      "add.deck": "デッキ",
+      "form.word": "言葉",
+      "form.reading": "読み方（ひらがな）",
+      "form.meaning": "意味（日本語で）",
+      "form.example": "例文（任意）",
+      "form.notes": "メモ（任意）",
+      "form.cat": "ジャンル",
+      "form.add": "追加する",
+      "form.update": "変更を保存",
+      "form.cancel": "キャンセル",
+      "form.need": "言葉と意味を入力してください。",
+      "form.editTitle": "言葉を編集",
+      "form.addedTo": "「{cat}」に追加しました！",
       "deck.title": "デッキを編集",
       "deck.name": "デッキ名",
       "deck.desc": "説明",
       "deck.save": "保存",
-      "deck.addCard": "カードを追加",
-      "deck.editCard": "カードを編集",
-      "deck.ja": "日本語",
-      "deck.jaHelp": "漢字の後ろに [ ] でふりがな：日本[にほん]語[ご]",
-      "deck.en": "英語",
-      "deck.exJa": "例文（日本語・任意）",
-      "deck.exEn": "例文（英語・任意）",
-      "deck.notes": "メモ（任意）",
-      "deck.add": "追加",
-      "deck.update": "変更を保存",
-      "deck.cancel": "キャンセル",
-      "deck.cards": "カード（{n} 枚）",
+      "deck.words": "言葉（{n} 語）",
       "deck.del": "削除",
       "deck.edit": "編集",
       "deck.bulk": "まとめて追加",
-      "deck.bulkHelp": "スプレッドシートや CSV から貼り付け。1行1枚：日本語, 英語, 例文(日), 例文(英), メモ",
+      "deck.bulkHelp": "スプレッドシートや CSV から貼り付け。1行に1語：言葉, 読み方, 意味, 例文, メモ。ジャンルは自動で分類されます。",
       "deck.bulkBtn": "まとめて追加する",
       "deck.export": "デッキをダウンロード (.csv)",
-      "deck.resetProgress": "進捗をリセット",
+      "deck.resetProgress": "記録をリセット",
       "deck.deleteDeck": "デッキを削除",
-      "deck.confirmDelete": "このデッキとすべてのカードを削除しますか？元に戻せません。",
+      "deck.confirmDelete": "このデッキとすべての言葉を削除しますか？元に戻せません。",
       "deck.confirmReset": "このデッキの学習記録を消去しますか？",
-      "deck.confirmCard": "このカードを削除しますか？",
-      "deck.needBoth": "日本語と英語の両方を入力してください。",
-      "deck.preview": "プレビュー",
+      "deck.confirmCard": "この言葉を削除しますか？",
+      "rank.title": "苦手ランキング",
+      "rank.intro": "よく忘れる言葉の順に並んでいます。",
+      "rank.empty": "まだデータがありません。いくつか学習すると、ここにランキングが出ます。",
+      "rank.forgot": "{n} 回中 {f} 回忘れた",
+      "rank.practice": "上位 {n} 語を練習する",
       "settings.title": "設定",
-      "settings.ui": "表示言語",
-      "settings.direction": "出題の向き",
-      "settings.dir.ja-en": "日本語 → 英語",
-      "settings.dir.en-ja": "英語 → 日本語",
-      "settings.dir.both": "両方",
-      "settings.dirHelp": "「両方」では各カードを両方向で出題し、記録も別々に管理します。",
-      "settings.furigana": "ふりがな",
-      "settings.furi.always": "常に表示",
-      "settings.furi.answer": "答えのときだけ",
-      "settings.furi.never": "表示しない",
-      "settings.newPerDay": "1日の新規カード数（デッキごと）",
+      "settings.mode": "モード",
+      "settings.newPerDay": "1日の新しい言葉の数（デッキごと）",
+      "settings.readingOnFront": "日本語モード：めくる前に読み方を表示",
       "settings.autoSpeak": "自動で読み上げる",
       "settings.on": "オン",
       "settings.off": "オフ",
@@ -281,24 +442,50 @@
       "settings.backupHelp": "デッキと学習記録をファイルに保存し、別の端末やブラウザで読み込めます。",
       "settings.export": "バックアップを保存",
       "settings.import": "バックアップを読み込む",
-      "settings.restore": "スターターデッキを再追加",
+      "settings.restore": "100語テンプレートを元に戻す",
       "settings.resetAll": "すべて消去",
-      "settings.confirmResetAll": "すべてのデッキと記録を消去して最初からやり直しますか？",
-      "settings.confirmImport": "現在のデッキと記録をこのバックアップで置き換えますか？",
+      "settings.confirmResetAll": "すべてのデッキと記録を消去して、最初からやり直しますか？",
+      "settings.confirmImport": "現在のデッキと記録を、このバックアップで置き換えますか？",
       "toast.saved": "保存しました",
-      "toast.added": "{n} 枚追加しました",
-      "toast.imported": "「{name}」を読み込みました（{n} 枚）",
-      "toast.bad": "ファイルを読み込めませんでした",
-      "toast.restored": "スターターデッキを追加しました",
+      "toast.added": "{n} 語追加しました！",
+      "toast.imported": "「{name}」を読み込みました（{n} 語）",
+      "toast.bad": "読み込めませんでした",
+      "toast.restored": "テンプレートを元に戻しました",
       "toast.saveFailed": "保存できませんでした（ブラウザの保存領域がいっぱいか無効です）",
       "toast.noVoice": "このブラウザにはこの言語の音声がありません",
-      "speak": "音声を再生",
+      speak: "音声を再生",
+      notFound: "見つかりません",
     },
   };
   function t(key, vars) {
-    let s = (STR[settings.uiLang] || STR.en)[key] || STR.en[key] || key;
+    let s = (STR[settings.mode] || STR.en)[key];
+    if (s == null) s = STR.en[key] != null ? STR.en[key] : key;
     if (vars) Object.keys(vars).forEach((k) => (s = s.split("{" + k + "}").join(vars[k])));
     return s;
+  }
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const catLabel = (c) => (CAT_ICON[c] ? CAT_ICON[c] + " " : "") + t("cat." + c);
+
+  // ---------- Mascot ----------
+  // A little round buddy whose face changes with how you're doing.
+  function mascot(mood, size) {
+    size = size || 56;
+    const eyes = {
+      calm: '<circle cx="38" cy="46" r="5"/><circle cx="62" cy="46" r="5"/>',
+      happy: '<path d="M31 47q7-9 14 0M55 47q7-9 14 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
+      oops: '<path d="M33 41l10 10M43 41l-10 10M57 41l10 10M67 41l-10 10" stroke-width="4" stroke-linecap="round"/>',
+      think: '<circle cx="40" cy="44" r="5"/><circle cx="64" cy="44" r="5"/>',
+    }[mood] || "";
+    const mouth = {
+      calm: '<path d="M42 60q8 7 16 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
+      happy: '<path d="M38 58q12 16 24 0z" fill="#3a1d1d" stroke-width="3" stroke-linejoin="round"/>',
+      oops: '<path d="M40 64q5-5 10 0t10 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
+      think: '<circle cx="54" cy="62" r="4" fill="none" stroke-width="3.5"/>',
+    }[mood] || "";
+    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<path class="m-body" d="M50 8c26 0 42 18 42 44s-16 40-42 40S8 78 8 52 24 8 50 8z" stroke="#222" stroke-width="4"/>' +
+      '<ellipse cx="27" cy="62" rx="7" ry="4.5" fill="#ff9aa2" opacity=".8"/><ellipse cx="73" cy="62" rx="7" ry="4.5" fill="#ff9aa2" opacity=".8"/>' +
+      '<g fill="#222" stroke="#222">' + eyes + mouth + "</g></svg>";
   }
 
   // ---------- UI helpers ----------
@@ -311,17 +498,62 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
   }
-  function applyChrome() {
-    document.documentElement.lang = settings.uiLang;
-    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
-    document.getElementById("lang-toggle").textContent = settings.uiLang === "ja" ? "English" : "日本語";
+  // In-page yes/no dialog (browser confirm() popups are blocked in some places).
+  function ask(message) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "modal";
+      wrap.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true">' + mascot("think", 56) + "<p>" + esc(message) + "</p>" +
+        '<div class="row center"><button type="button" data-a="0">' + esc(t("form.cancel")) + '</button><button type="button" class="btn-primary btn-danger-fill" data-a="1">OK</button></div></div>';
+      document.body.appendChild(wrap);
+      const done = (v) => {
+        wrap.remove();
+        document.removeEventListener("keydown", onKey, true);
+        resolve(v);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      document.addEventListener("keydown", onKey, true);
+      wrap.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-a]");
+        if (b) done(b.dataset.a === "1");
+        else if (e.target === wrap) done(false);
+      });
+      wrap.querySelector('[data-a="1"]').focus();
+    });
   }
-  document.getElementById("lang-toggle").addEventListener("click", () => {
-    settings.uiLang = settings.uiLang === "ja" ? "en" : "ja";
+  function applyChrome() {
+    document.documentElement.lang = settings.mode;
+    document.body.dataset.mode = settings.mode;
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+      el.setAttribute("aria-label", el.title);
+    });
+    document.querySelectorAll("#mode-switch button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.mode === settings.mode);
+      b.setAttribute("aria-pressed", b.dataset.mode === settings.mode);
+    });
+    document.getElementById("brand-mascot").innerHTML = mascot("calm", 34);
+    renderStreakBadge();
+  }
+  document.getElementById("mode-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.mode === settings.mode) return;
+    setMode(b.dataset.mode);
+  });
+  function setMode(m) {
+    settings.mode = m;
     saveSettings();
     applyChrome();
-    render();
-  });
+    // Decks and study sessions belong to one mode, so go home when switching from them.
+    if (/^#\/(study|practice|deck)\//.test(location.hash)) location.hash = "#/";
+    else render();
+  }
 
   function download(filename, text, type) {
     const blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
@@ -360,13 +592,13 @@
     const v = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang));
     if (v) u.voice = v;
     else if (voices.length) toast(t("toast.noVoice"));
-    u.rate = lang === "ja" ? 0.9 : 1;
+    u.rate = lang === "ja" ? 0.95 : 1;
     synth.speak(u);
   }
   if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 
   // ---------- CSV ----------
-  function parseDelimited(text) {
+  function parseDelimited(text, lang) {
     text = text.replace(/^﻿/, "");
     const firstLine = text.split(/\r?\n/)[0] || "";
     const delim = firstLine.includes("\t") ? "\t" : ",";
@@ -399,71 +631,97 @@
       row.push(field);
       rows.push(row);
     }
-    const cleaned = rows.map((r) => r.map((x) => x.trim())).filter((r) => r[0] && r[1]);
-    if (cleaned.length && /^(japanese|日本語|front|表)$/i.test(cleaned[0][0])) cleaned.shift();
-    return cleaned.map((r) => ({ id: uid(), ja: r[0], en: r[1], exJa: r[2] || "", exEn: r[3] || "", notes: r[4] || "" }));
+    const cleaned = rows.map((r) => r.map((x) => x.trim())).filter((r) => r[0]);
+    if (cleaned.length && /^(word|言葉|単語)$/i.test(cleaned[0][0])) cleaned.shift();
+    // Accept both "word, reading, meaning, ..." and the short "word, meaning" form.
+    return cleaned
+      .map((r) =>
+        r.length === 2
+          ? { word: r[0], reading: "", meaning: r[1], example: "", notes: "", cat: "" }
+          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "" }
+      )
+      .filter((c) => c.meaning)
+      .map((c) => {
+        c.id = uid();
+        if (!c.cat) c.cat = guessCategory(c, lang);
+        return c;
+      });
   }
   function csvCell(s) {
     s = String(s || "");
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function deckToCsv(deck) {
-    const lines = [["japanese", "english", "example_ja", "example_en", "notes"].join(",")];
-    deck.cards.forEach((c) => lines.push([c.ja, c.en, c.exJa, c.exEn, c.notes].map(csvCell).join(",")));
+    const lines = [["word", "reading", "meaning", "example", "notes", "category"].join(",")];
+    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang)].map(csvCell).join(",")));
     return "﻿" + lines.join("\r\n") + "\r\n";
   }
 
-  // ---------- Spaced repetition (simplified SM-2) ----------
-  function dirsFor() {
-    return settings.direction === "both" ? ["ja-en", "en-ja"] : [settings.direction];
-  }
-  const pkey = (deckId, cardId, dir) => deckId + "|" + cardId + "|" + dir;
-
-  function deckCounts(deck) {
-    const now = Date.now();
-    let due = 0;
-    let fresh = 0;
-    deck.cards.forEach((c) =>
-      dirsFor().forEach((dir) => {
-        const p = progress[pkey(deck.id, c.id, dir)];
-        if (!p) fresh++;
-        else if (p.due <= now) due++;
-      })
-    );
-    const left = Math.max(0, settings.newPerDay - (daily().newSeen[deck.id] || 0));
-    return { due, fresh: Math.min(fresh, left), total: deck.cards.length };
-  }
-
-  // Returns the new scheduling state if the card is graded with `grade` (0..3)
-  function schedule(p, grade) {
-    const s = p ? Object.assign({}, p) : { reps: 0, interval: 0, ease: 2.5, lapses: 0 };
-    const now = Date.now();
-    if (grade === 0) {
-      if (s.reps > 0) s.lapses++;
+  // ---------- Spaced repetition ----------
+  // Two buttons: Remembered pushes the word further out each time
+  // (1 day, 3 days, then ~2.5x longer). Forgot brings it back in a minute
+  // and starts its schedule over.
+  function schedule(p, remembered) {
+    const s = p ? Object.assign({}, p) : { reps: 0, interval: 0, ease: 2.5, reviews: 0, forgot: 0 };
+    s.reviews = (s.reviews || 0) + 1;
+    s.lastSeen = Date.now();
+    if (!remembered) {
+      s.forgot = (s.forgot || 0) + 1;
       s.reps = 0;
       s.interval = 0;
       s.ease = Math.max(1.3, s.ease - 0.2);
-      s.due = now + 60 * 1000;
+      s.due = Date.now() + 60 * 1000;
       return s;
     }
     let iv;
-    if (s.reps === 0) iv = grade === 1 ? 1 : grade === 2 ? 2 : 4;
-    else if (s.reps === 1 && grade === 2) iv = Math.max(3, s.interval + 1);
-    else if (grade === 1) iv = Math.max(1, Math.round(s.interval * 1.2));
-    else if (grade === 2) iv = Math.max(s.interval + 1, Math.round(s.interval * s.ease));
-    else iv = Math.max(s.interval + 2, Math.round(s.interval * s.ease * 1.3));
-    if (s.reps === 0 && grade === 3) iv = 4;
-    if (grade === 1) s.ease = Math.max(1.3, s.ease - 0.15);
-    if (grade === 3) s.ease = s.ease + 0.15;
+    if (s.reps === 0) iv = 1;
+    else if (s.reps === 1) iv = 3;
+    else iv = Math.max(s.interval + 1, Math.round(s.interval * s.ease));
+    s.ease = Math.min(3, s.ease + 0.05);
     s.interval = iv;
     s.reps++;
     s.due = startOfToday() + iv * DAY;
     return s;
   }
-  function fmtInterval(s) {
-    if (s.interval === 0) return t("study.min");
-    if (s.interval < 31) return t("study.d", { n: s.interval });
-    return t("study.mo", { n: Math.round(s.interval / 30) });
+  function fmtNext(s) {
+    let txt;
+    if (s.interval === 0) txt = t("study.min");
+    else if (s.interval === 1) txt = t("study.d1");
+    else if (s.interval < 31) txt = t("study.d", { n: s.interval });
+    else txt = t("study.mo", { n: Math.round(s.interval / 30) });
+    return t("study.next", { t: txt });
+  }
+
+  function newLeft(deck) {
+    return Math.max(0, settings.newPerDay - (daily().newSeen[deck.id] || 0));
+  }
+  function deckCounts(deck, filtered) {
+    const now = Date.now();
+    let due = 0;
+    let fresh = 0;
+    let total = 0;
+    deck.cards.forEach((c) => {
+      if (filtered && !inFilter(c, deck.lang)) return;
+      total++;
+      const p = progress[pkey(deck.id, c.id)];
+      if (!p) fresh++;
+      else if (p.due <= now) due++;
+    });
+    return { due, fresh: Math.min(fresh, newLeft(deck)), total };
+  }
+
+  // Struggle score: how often you forget a word (smoothed so one miss
+  // doesn't outrank a word you've missed many times).
+  function struggleList() {
+    const list = [];
+    modeDecks().forEach((d) =>
+      d.cards.forEach((c) => {
+        const p = progress[pkey(d.id, c.id)];
+        if (!p || !p.reviews || !p.forgot) return;
+        list.push({ deck: d, card: c, p, score: (p.forgot + 1) / (p.reviews + 2) });
+      })
+    );
+    return list.sort((a, b) => b.score - a.score || b.p.forgot - a.p.forgot);
   }
 
   // ---------- Study session ----------
@@ -477,101 +735,126 @@
     return a;
   }
 
-  function buildSession(deck, practiceAll) {
+  // target: "all" (every deck in this mode, using the category filter), "tough" (ranking), or a deck id
+  // kind: "due" (normal, scheduled) or "practice" (every word, schedule unchanged)
+  function buildSession(target, kind) {
     const now = Date.now();
-    const due = [];
-    const fresh = [];
-    deck.cards.forEach((c) =>
-      dirsFor().forEach((dir) => {
-        const key = pkey(deck.id, c.id, dir);
-        const p = progress[key];
-        const item = { card: c, dir, key, isNew: !p };
-        if (practiceAll) due.push(item);
-        else if (!p) fresh.push(item);
-        else if (p.due <= now) due.push(item);
-      })
-    );
-    let queue;
-    if (practiceAll) queue = shuffle(due);
-    else {
-      const left = Math.max(0, settings.newPerDay - (daily().newSeen[deck.id] || 0));
+    const all = target === "all";
+    const list = all ? modeDecks() : target === "tough" ? [] : [findDeck(target)].filter(Boolean);
+    let queue = [];
+    if (target === "tough") {
+      queue = shuffle(struggleList().slice(0, 20).map((x) => ({ deck: x.deck, card: x.card, key: pkey(x.deck.id, x.card.id) })));
+    } else if (kind === "practice") {
+      list.forEach((d) => d.cards.forEach((c) => {
+        if (!all || inFilter(c, d.lang)) queue.push({ deck: d, card: c, key: pkey(d.id, c.id) });
+      }));
+      shuffle(queue);
+    } else {
+      const due = [];
+      const fresh = [];
+      list.forEach((d) => {
+        const n = newLeft(d);
+        let taken = 0;
+        d.cards.forEach((c) => {
+          if (all && !inFilter(c, d.lang)) return;
+          const key = pkey(d.id, c.id);
+          const p = progress[key];
+          const item = { deck: d, card: c, key };
+          if (!p) {
+            if (taken < n) {
+              fresh.push(item);
+              taken++;
+            }
+          } else if (p.due <= now) due.push(item);
+        });
+      });
       due.sort((a, b) => progress[a.key].due - progress[b.key].due);
-      // Mix new cards in among the reviews so sessions don't end with only new cards
-      const newOnes = fresh.slice(0, left);
+      // Mix new words in among the reviews
       queue = due.slice();
-      newOnes.forEach((item, i) => {
-        const pos = Math.min(queue.length, Math.round(((i + 1) * queue.length) / (newOnes.length + 1)) + i);
+      fresh.forEach((item, i) => {
+        const pos = Math.min(queue.length, Math.round(((i + 1) * due.length) / (fresh.length + 1)) + i);
         queue.splice(pos, 0, item);
       });
     }
-    return { deck, queue, done: 0, total: queue.length, flipped: false, practice: !!practiceAll };
+    return { id: target + ":" + kind, queue, done: 0, remembered: 0, total: queue.length, flipped: false, scheduling: kind === "due", reaction: null, streakUp: false };
   }
 
-  function furiClass(flipped) {
-    if (settings.furigana === "never") return "hide-furigana";
-    if (settings.furigana === "answer" && !flipped) return "hide-furigana";
-    return "";
-  }
-
-  function renderStudy(deckId, practiceAll) {
-    const deck = findDeck(deckId);
-    if (!deck) return renderNotFound();
-    if (!session || session.deck !== deck || session.practice !== !!practiceAll) session = buildSession(deck, practiceAll);
+  function renderStudy(target, kind) {
+    if (target !== "all" && target !== "tough") {
+      const d = findDeck(target);
+      if (!d) return renderNotFound();
+      if (d.lang !== settings.mode) {
+        settings.mode = d.lang;
+        saveSettings();
+        applyChrome();
+      }
+    }
+    if (!session || session.id !== target + ":" + kind) session = buildSession(target, kind);
     const s = session;
-    const top =
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
+    const bar =
       '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
-      '<div class="progress"><div style="width:' + (s.total ? Math.round((s.done / s.total) * 100) : 100) + '%"></div></div>' +
-      '<span class="muted">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
+      '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
+      '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
 
     if (!s.queue.length) {
       if (s.total === 0) {
-        app.innerHTML = top +
-          '<div class="done panel"><div class="big">🌸</div><h2>' + esc(t("study.nothing")) + "</h2><p class=\"muted\">" + esc(t("study.nothingHint")) + "</p>" +
-          (deck.cards.length ? '<a class="btn btn-primary" href="#/practice/' + encodeURIComponent(deck.id) + '">' + esc(t("study.practice")) + "</a>" : "") +
+        app.innerHTML = bar +
+          '<div class="done panel">' + mascot("calm", 96) + "<h2>" + esc(t("study.nothing")) + '</h2><p class="muted">' + esc(t("study.nothingHint")) + "</p>" +
+          (target !== "tough" ? '<a class="btn btn-primary" href="#/practice/' + encodeURIComponent(target) + '">' + esc(t("study.practice")) + "</a>" : "") +
           "</div>";
       } else {
-        app.innerHTML = top +
-          '<div class="done panel"><div class="big">🎉</div><h2>' + esc(t("study.doneTitle")) + "</h2><p class=\"muted\">" + esc(t("study.doneText", { n: s.done })) + "</p>" +
-          '<a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div>";
+        app.innerHTML = bar +
+          '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
+          '<div class="streak-card">' + '<div class="streak-big">' + esc(t("streak.days", { n: currentStreak() })) + "</div>" + weekDots() + "</div>" +
+          '<div class="row center"><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
       }
       session = null;
       return;
     }
 
+    const reaction = s.reaction ? '<div class="bubble bubble-' + s.reaction.mood + '">' + esc(s.reaction.text) + "</div>" : "";
+    const buddy = '<div class="buddy">' + mascot(s.reaction ? s.reaction.mood : s.flipped ? "think" : "calm", 64) + reaction + "</div>";
+    s.reaction = null;
+
     const item = s.queue[0];
     const c = item.card;
-    const jaFirst = item.dir === "ja-en";
-    const jaHtml = '<div class="ja" lang="ja">' + ruby(c.ja) + "</div>";
-    const enHtml = '<div class="en" lang="en">' + esc(c.en) + "</div>";
-    const speakBtn = (lang) => '<button class="speak" type="button" data-speak="' + lang + '" title="' + esc(t("speak")) + '" aria-label="' + esc(t("speak")) + '">🔊</button>';
+    const lang = item.deck.lang;
+    const isJa = lang === "ja";
+    const speakBtn = (what) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(t("speak")) + '" title="' + esc(t("speak")) + '">🔊</button>';
+    const showReadingNow = c.reading && (s.flipped || !isJa || settings.readingOnFront);
 
-    let inner = '<div class="prompt-label">' + esc(t(jaFirst ? "study.prompt.ja" : "study.prompt.en")) + "</div>" +
-      (jaFirst ? jaHtml + speakBtn("ja") : enHtml + speakBtn("en"));
+    let inner = '<span class="cat-tag">' + esc(catLabel(catOf(c, lang))) + "</span>" +
+      '<div class="word-wrap"><div class="word" lang="' + lang + '">' + esc(c.word) + "</div>" +
+      (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") + speakBtn("word") + "</div>";
     if (s.flipped) {
-      inner += "<hr>" + (jaFirst ? enHtml + speakBtn("en") : jaHtml + speakBtn("ja"));
-      if (c.exJa || c.exEn) {
-        inner += '<div class="example">' + (c.exJa ? '<div class="ex-ja" lang="ja">' + ruby(c.exJa) + "</div>" : "") + (c.exEn ? "<div>" + esc(c.exEn) + "</div>" : "") + "</div>";
-      }
-      if (c.notes) inner += '<div class="notes">' + esc(c.notes) + "</div>";
+      inner += '<div class="answer" lang="' + lang + '"><div class="meaning">' + ruby(c.meaning) + "</div>";
+      if (c.example) inner += '<div class="example"><span class="tag">' + esc(t("study.example")) + "</span> " + ruby(c.example) + " " + speakBtn("example") + "</div>";
+      if (c.notes) inner += '<div class="notes"><span class="tag">' + esc(t("study.notes")) + "</span> " + ruby(c.notes) + "</div>";
+      inner += "</div>";
     } else {
       inner += '<div class="tap-hint">' + esc(t("study.tap")) + "</div>";
     }
 
     let controls;
     if (!s.flipped) {
-      controls = '<button class="btn-primary show-btn" id="show" type="button">' + esc(t("study.showAnswer")) + "</button>";
+      controls = '<button class="btn-primary show-btn" id="show" type="button">' + esc(t("study.showAnswer")) + ' <span class="kbd">Space</span></button>';
     } else {
       const p = progress[item.key];
-      const names = ["again", "hard", "good", "easy"];
-      controls = '<div class="grades">' + names.map((n, g) =>
-        '<button type="button" class="g-' + n + '" data-grade="' + g + '">' + esc(t("study." + n)) +
-        "<small>" + esc(fmtInterval(schedule(p, g))) + '</small><span class="kbd">' + (g + 1) + "</span></button>"
-      ).join("") + "</div>";
+      const nextBad = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, false))) + "</small>" : "";
+      const nextGood = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, true))) + "</small>" : "";
+      controls = '<div class="grades">' +
+        '<button type="button" class="g-forgot" data-grade="0"><span class="g-emoji">😵</span><span class="g-label">' + esc(t("study.forgot")) + "</span>" + nextBad + '<span class="kbd">1</span></button>' +
+        '<button type="button" class="g-remembered" data-grade="1"><span class="g-emoji">😎</span><span class="g-label">' + esc(t("study.remembered")) + "</span>" + nextGood + '<span class="kbd">2</span></button>' +
+        "</div>";
     }
 
-    app.innerHTML = top + '<div class="flashcard ' + furiClass(s.flipped) + '" id="card">' + inner + "</div>" + controls;
+    app.innerHTML = bar + buddy + '<div class="flashcard' + (s.flipped ? " flipped" : "") + '" id="card">' + inner + "</div>" + controls;
 
-    const say = (lang) => speak(lang === "ja" ? plainReading(c.ja) : c.en, lang);
+    const say = (what) => {
+      if (what === "word") speak(isJa && c.reading ? c.reading : c.word, lang);
+      else speak(isJa ? plainReading(c.example) : c.example, lang);
+    };
     app.querySelectorAll("[data-speak]").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -581,44 +864,56 @@
     const flip = () => {
       if (s.flipped) return;
       s.flipped = true;
-      renderStudy(deckId, practiceAll);
-      if (settings.autoSpeak) say(jaFirst ? "en" : "ja");
+      renderStudy(target, kind);
     };
     document.getElementById("card").addEventListener("click", flip);
     const showBtn = document.getElementById("show");
     if (showBtn) showBtn.addEventListener("click", flip);
-    app.querySelectorAll("[data-grade]").forEach((b) => b.addEventListener("click", () => grade(Number(b.dataset.grade))));
+    app.querySelectorAll("[data-grade]").forEach((b) => b.addEventListener("click", () => grade(b.dataset.grade === "1")));
 
     if (!s.flipped && settings.autoSpeak && s.lastSpoken !== item) {
       s.lastSpoken = item;
-      say(jaFirst ? "ja" : "en");
+      say("word");
     }
 
-    function grade(g) {
+    function grade(remembered) {
       const wasNew = !progress[item.key];
-      if (!s.practice) {
-        progress[item.key] = schedule(progress[item.key], g);
-        saveProgress();
-        if (wasNew) markNewSeen(deck.id);
-      }
-      s.queue.shift();
-      if (g === 0) {
-        // Show it again a few cards later in this session
-        s.queue.splice(Math.min(3, s.queue.length), 0, item);
+      if (s.scheduling) {
+        progress[item.key] = schedule(progress[item.key], remembered);
+        if (wasNew) markNewSeen(item.deck.id);
       } else {
-        s.done++;
+        // Practice still counts toward your ranking, without changing the schedule.
+        const p = progress[item.key];
+        if (p) {
+          p.reviews = (p.reviews || 0) + 1;
+          if (!remembered) p.forgot = (p.forgot || 0) + 1;
+        }
       }
+      saveProgress();
+      const streakUp = recordStudyDay();
+      s.queue.shift();
+      if (remembered) {
+        s.done++;
+        s.remembered++;
+      } else {
+        // Show it again a few words later
+        s.queue.splice(Math.min(3, s.queue.length), 0, item);
+      }
+      s.reaction = streakUp
+        ? { mood: "happy", text: t("streak.up", { n: currentStreak() }) }
+        : remembered
+        ? { mood: "happy", text: pick(t("study.cheerGood")) }
+        : { mood: "oops", text: pick(t("study.cheerBad")) };
       s.flipped = false;
-      renderStudy(deckId, practiceAll);
+      renderStudy(target, kind);
     }
     s.keyHandler = (e) => {
       if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
       if (!s.flipped && (e.key === " " || e.key === "Enter")) {
         e.preventDefault();
         flip();
-      } else if (s.flipped && ["1", "2", "3", "4"].includes(e.key)) {
-        grade(Number(e.key) - 1);
-      }
+      } else if (s.flipped && (e.key === "1" || e.key === "ArrowLeft")) grade(false);
+      else if (s.flipped && (e.key === "2" || e.key === "ArrowRight")) grade(true);
     };
   }
 
@@ -629,33 +924,69 @@
   // ---------- Home ----------
   function renderHome() {
     session = null;
-    let html = "<h1>" + esc(t("home.title")) + '</h1><p class="muted">' + esc(t("home.intro")) + "</p>";
-    html += '<div class="row" style="margin-bottom:14px"><button class="btn-primary" id="new-deck" type="button">' + esc(t("home.newDeck")) +
-      '</button><button id="import-deck" type="button" title="' + esc(t("home.importHelp")) + '">' + esc(t("home.importFile")) + "</button></div>";
-    if (!decks.length) html += '<p class="muted">' + esc(t("home.empty")) + "</p>";
-    html += '<div class="deck-list">' + decks.map((d) => {
-      const c = deckCounts(d);
+    const ds = modeDecks();
+    let dueTotal = 0;
+    let wordsInCat = 0;
+    const catCounts = { all: 0 };
+    ds.forEach((d) => {
+      const c = deckCounts(d, true);
+      dueTotal += c.due + c.fresh;
+      wordsInCat += c.total;
+      d.cards.forEach((card) => {
+        const k = catOf(card, d.lang);
+        catCounts[k] = (catCounts[k] || 0) + 1;
+        catCounts.all++;
+      });
+    });
+    saveDecks(); // keeps any categories guessed just now
+    const streak = currentStreak();
+
+    let html = '<section class="hero panel"><div class="hero-top">' + mascot(dueTotal ? "calm" : "happy", 84) +
+      '<div class="hero-text"><div class="muted">' + esc(t("home.hello")) + "</div>" +
+      '<div class="hero-count">' + esc(dueTotal ? t("home.todayCount", { n: dueTotal }) : t("home.nothing")) + "</div></div></div>" +
+      '<div class="streak-row"><div><div class="streak-big">' + esc(streak ? "🔥 " + t("streak.days", { n: streak }) : t("streak.zero")) + "</div>" +
+      (stats.best ? '<div class="muted small">' + esc(t("streak.best", { n: stats.best })) + "</div>" : "") + "</div>" + weekDots() + "</div>" +
+      '<div class="cats-label muted small">' + esc(t("home.focus")) + '</div><div class="cats">' +
+      ["all"].concat(CATEGORIES).filter((k) => k === "all" || catCounts[k]).map((k) =>
+        '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + esc(k === "all" ? t("cat.all") : catLabel(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
+      ).join("") + "</div>" +
+      '<div class="row hero-actions">' +
+      (dueTotal ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
+      (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
+      "</div></section>";
+    html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a></div>";
+    html += "<h2>" + esc(t("home.decks")) + '</h2><div class="deck-list">' + ds.map((d) => {
+      const c = deckCounts(d, false);
       return '<div class="deck"><div class="deck-info"><div class="deck-name">' + esc(d.name) + "</div>" +
         (d.description ? '<div class="deck-desc">' + esc(d.description) + "</div>" : "") +
-        '<div class="counts"><span class="count-new">' + esc(t("home.new")) + " " + c.fresh + '</span><span class="count-due">' + esc(t("home.due")) + " " + c.due +
-        '</span><span class="count-total">' + c.total + " " + esc(t("home.total")) + "</span></div></div>" +
+        '<div class="counts"><span class="pill pill-new">' + esc(t("home.new")) + " " + c.fresh + '</span><span class="pill pill-due">' + esc(t("home.due")) + " " + c.due +
+        '</span><span class="muted small">' + c.total + " " + esc(t("home.total")) + "</span></div></div>" +
         '<div class="row"><a class="btn" href="#/deck/' + encodeURIComponent(d.id) + '">' + esc(t("home.edit")) + "</a>" +
         '<a class="btn btn-primary" href="#/study/' + encodeURIComponent(d.id) + '">' + esc(t("home.study")) + "</a></div></div>";
     }).join("") + "</div>";
+    html += '<div class="row" style="margin-top:14px"><button id="new-deck" type="button">' + esc(t("home.newDeck")) +
+      '</button><button id="import-deck" type="button" title="' + esc(t("home.importHelp")) + '">' + esc(t("home.importFile")) + "</button></div>";
     app.innerHTML = html;
 
+    app.querySelectorAll("[data-cat]").forEach((b) =>
+      b.addEventListener("click", () => {
+        settings.cat = b.dataset.cat;
+        saveSettings();
+        renderHome();
+      })
+    );
     document.getElementById("new-deck").addEventListener("click", () => {
-      const d = { id: uid(), name: settings.uiLang === "ja" ? "新しいデッキ" : "New deck", description: "", cards: [] };
+      const d = { id: uid(), lang: settings.mode, name: settings.mode === "ja" ? "新しいデッキ" : "New deck", description: "", cards: [] };
       decks.push(d);
       saveDecks();
       location.hash = "#/deck/" + encodeURIComponent(d.id);
     });
     document.getElementById("import-deck").addEventListener("click", () =>
       pickFile(".csv,.tsv,.txt,text/csv", (text, filename) => {
-        const cards = parseDelimited(text);
+        const cards = parseDelimited(text, settings.mode);
         if (!cards.length) return toast(t("toast.bad"));
         const name = filename.replace(/\.(csv|tsv|txt)$/i, "");
-        decks.push({ id: uid(), name, description: "", cards });
+        decks.push({ id: uid(), lang: settings.mode, name, description: "", cards });
         saveDecks();
         toast(t("toast.imported", { name, n: cards.length }));
         render();
@@ -663,29 +994,104 @@
     );
   }
 
+  // ---------- Word form (shared by "Add word" and the deck editor) ----------
+  function wordFormHtml(lang, deckSelect) {
+    const isJa = lang === "ja";
+    return '<div class="panel" id="card-form"><h2 class="form-title" id="form-title">' + esc(deckSelect ? t("add.title") : t("nav.add")) + "</h2>" +
+      (deckSelect || "") +
+      '<div class="grid2"><div><label for="f-word">' + esc(t("form.word")) + '</label><input type="text" id="f-word" lang="' + lang + '" autocomplete="off"></div>' +
+      '<div><label for="f-reading">' + esc(t("form.reading")) + '</label><input type="text" id="f-reading" lang="' + lang + '" autocomplete="off" placeholder="' + (isJa ? "あいまい" : "noun / verb / adj.") + '"></div></div>' +
+      '<label for="f-meaning">' + esc(t("form.meaning")) + '</label><textarea id="f-meaning" lang="' + lang + '" rows="2"></textarea>' +
+      '<label for="f-example">' + esc(t("form.example")) + '</label><input type="text" id="f-example" lang="' + lang + '" autocomplete="off">' +
+      (isJa ? '<div class="help">漢字の後ろに [ ] でふりがなを付けられます：曖昧[あいまい]</div>' : "") +
+      '<div class="grid2"><div><label for="f-notes">' + esc(t("form.notes")) + '</label><input type="text" id="f-notes" lang="' + lang + '" autocomplete="off"></div>' +
+      '<div><label for="f-cat">' + esc(t("form.cat")) + '</label><select id="f-cat"><option value="">' + esc(t("cat.auto")) + "</option>" +
+      CATEGORIES.map((k) => '<option value="' + k + '">' + esc(catLabel(k)) + "</option>").join("") + "</select></div></div>" +
+      '<div class="row" style="margin-top:14px"><button class="btn-primary" id="f-save" type="button">' + esc(t("form.add")) + '</button><button id="f-cancel" type="button" hidden>' + esc(t("form.cancel")) + "</button></div></div>";
+  }
+  function wireWordForm(getDeck, onSaved) {
+    const $ = (id) => document.getElementById(id);
+    const fields = { word: $("f-word"), reading: $("f-reading"), meaning: $("f-meaning"), example: $("f-example"), notes: $("f-notes") };
+    const catSel = $("f-cat");
+    const title = $("form-title");
+    const origTitle = title.textContent;
+    const api = { editingId: null };
+    api.reset = () => {
+      api.editingId = null;
+      Object.values(fields).forEach((f) => (f.value = ""));
+      catSel.value = "";
+      title.textContent = origTitle;
+      $("f-save").textContent = t("form.add");
+      $("f-cancel").hidden = true;
+    };
+    api.edit = (c) => {
+      api.editingId = c.id;
+      Object.keys(fields).forEach((k) => (fields[k].value = c[k] || ""));
+      catSel.value = c.cat || "";
+      title.textContent = t("form.editTitle");
+      $("f-save").textContent = t("form.update");
+      $("f-cancel").hidden = false;
+      $("card-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    $("f-save").addEventListener("click", () => {
+      const deck = getDeck();
+      const v = {};
+      Object.keys(fields).forEach((k) => (v[k] = fields[k].value.trim()));
+      if (!v.word || !v.meaning) return toast(t("form.need"));
+      v.cat = catSel.value || guessCategory(v, deck.lang);
+      if (api.editingId) {
+        Object.assign(deck.cards.find((c) => c.id === api.editingId), v);
+        toast(t("toast.saved"));
+      } else {
+        deck.cards.push(Object.assign({ id: uid() }, v));
+        toast(t("form.addedTo", { cat: catLabel(v.cat) }));
+      }
+      saveDecks();
+      api.reset();
+      fields.word.focus();
+      if (onSaved) onSaved();
+    });
+    [fields.word, fields.reading, fields.example, fields.notes].forEach((f) =>
+      f.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) $("f-save").click();
+      })
+    );
+    $("f-cancel").addEventListener("click", api.reset);
+    return api;
+  }
+
+  function renderAdd() {
+    session = null;
+    const ds = modeDecks();
+    const lastId = settings.lastAddDeck && ds.some((d) => d.id === settings.lastAddDeck) ? settings.lastAddDeck : "mine-" + settings.mode;
+    const select = '<label for="f-deck">' + esc(t("add.deck")) + '</label><select id="f-deck">' +
+      ds.map((d) => '<option value="' + esc(d.id) + '"' + (d.id === lastId ? " selected" : "") + ">" + esc(d.name) + "</option>").join("") + "</select>";
+    app.innerHTML = '<div class="add-head">' + mascot("happy", 64) + '<p class="muted">' + esc(t("add.intro")) + "</p></div>" + wordFormHtml(settings.mode, select);
+    const sel = document.getElementById("f-deck");
+    sel.addEventListener("change", () => {
+      settings.lastAddDeck = sel.value;
+      saveSettings();
+    });
+    wireWordForm(() => findDeck(sel.value));
+    document.getElementById("f-word").focus();
+  }
+
   // ---------- Deck editor ----------
   function renderDeck(deckId) {
     session = null;
     const deck = findDeck(deckId);
     if (!deck) return renderNotFound();
-    let editingId = null;
-
-    function cardForm() {
-      return '<div class="panel" id="card-form"><h2 style="margin-top:0" id="form-title">' + esc(t("deck.addCard")) + "</h2>" +
-        '<div class="grid2"><div><label for="f-ja">' + esc(t("deck.ja")) + '</label><input type="text" id="f-ja" lang="ja" autocomplete="off"><div class="help">' + esc(t("deck.jaHelp")) + "</div></div>" +
-        '<div><label for="f-en">' + esc(t("deck.en")) + '</label><input type="text" id="f-en" lang="en" autocomplete="off"></div></div>' +
-        '<div class="grid2"><div><label for="f-exja">' + esc(t("deck.exJa")) + '</label><input type="text" id="f-exja" lang="ja" autocomplete="off"></div>' +
-        '<div><label for="f-exen">' + esc(t("deck.exEn")) + '</label><input type="text" id="f-exen" lang="en" autocomplete="off"></div></div>' +
-        '<label for="f-notes">' + esc(t("deck.notes")) + '</label><input type="text" id="f-notes" autocomplete="off">' +
-        '<div class="help">' + esc(t("deck.preview")) + ': <span id="f-preview" lang="ja" style="font-size:1.2rem"></span></div>' +
-        '<div class="row" style="margin-top:12px"><button class="btn-primary" id="f-save" type="button">' + esc(t("deck.add")) + '</button><button id="f-cancel" type="button" hidden>' + esc(t("deck.cancel")) + "</button></div></div>";
+    if (deck.lang !== settings.mode) {
+      settings.mode = deck.lang;
+      saveSettings();
+      applyChrome();
     }
 
-    function cardRows() {
+    function rows() {
       return deck.cards.map((c) =>
-        '<tr><td class="ja-cell" lang="ja">' + ruby(c.ja) + "</td><td>" + esc(c.en) +
-        (c.exJa ? '<div class="help" lang="ja">' + esc(plainKanji(c.exJa)) + "</div>" : "") +
-        '</td><td class="actions"><button type="button" data-edit="' + esc(c.id) + '">' + esc(t("deck.edit")) + '</button> <button type="button" class="btn-danger" data-del="' + esc(c.id) + '">' + esc(t("deck.del")) + "</button></td></tr>"
+        '<tr><td class="w-cell" lang="' + deck.lang + '"><strong>' + esc(c.word) + "</strong>" + (c.reading ? '<div class="help">' + esc(c.reading) + "</div>" : "") +
+        '</td><td lang="' + deck.lang + '">' + esc(plainKanji(c.meaning)) + '<div class="help">' + esc(catLabel(catOf(c, deck.lang))) + "</div></td>" +
+        '<td class="actions"><button type="button" data-edit="' + esc(c.id) + '">' + esc(t("deck.edit")) + '</button> <button type="button" class="btn-danger" data-del="' + esc(c.id) + '">' + esc(t("deck.del")) + "</button></td></tr>"
       ).join("");
     }
 
@@ -695,30 +1101,19 @@
       '<div class="panel"><label for="d-name">' + esc(t("deck.name")) + '</label><input type="text" id="d-name" value="' + esc(deck.name) + '">' +
       '<label for="d-desc">' + esc(t("deck.desc")) + '</label><input type="text" id="d-desc" value="' + esc(deck.description || "") + '">' +
       '<div class="row" style="margin-top:12px"><button id="d-save" type="button">' + esc(t("deck.save")) + "</button></div></div>" +
-      "<h2></h2>" + cardForm() +
-      "<details class=\"panel\" style=\"margin-top:12px\"><summary>" + esc(t("deck.bulk")) + '</summary><p class="help">' + esc(t("deck.bulkHelp")) + "</p>" +
-      '<textarea id="bulk" lang="ja" placeholder="猫[ねこ],Cat\n犬[いぬ],Dog"></textarea><div class="row" style="margin-top:8px"><button id="bulk-add" type="button">' + esc(t("deck.bulkBtn")) + "</button></div></details>" +
-      '<h2 id="card-count">' + esc(t("deck.cards", { n: deck.cards.length })) + '</h2><table class="card-table"><tbody id="rows">' + cardRows() + "</tbody></table>" +
+      '<div style="height:14px"></div>' + wordFormHtml(deck.lang) +
+      '<details class="panel" style="margin-top:14px"><summary>' + esc(t("deck.bulk")) + '</summary><p class="help">' + esc(t("deck.bulkHelp")) + "</p>" +
+      '<textarea id="bulk" lang="' + deck.lang + '" placeholder="' + (deck.lang === "ja" ? "曖昧,あいまい,はっきりしないこと。" : "ubiquitous,adj.,Found everywhere.") + '"></textarea><div class="row" style="margin-top:8px"><button id="bulk-add" type="button">' + esc(t("deck.bulkBtn")) + "</button></div></details>" +
+      '<h2 id="card-count">' + esc(t("deck.words", { n: deck.cards.length })) + '</h2><table class="card-table"><tbody id="rows">' + rows() + "</tbody></table>" +
       '<div class="row" style="margin-top:24px"><button id="export" type="button">' + esc(t("deck.export")) + '</button><button id="reset" type="button">' + esc(t("deck.resetProgress")) +
       '</button><span class="spacer"></span><button id="delete" type="button" class="btn-danger">' + esc(t("deck.deleteDeck")) + "</button></div>";
 
     const $ = (id) => document.getElementById(id);
-    const fields = { ja: $("f-ja"), en: $("f-en"), exJa: $("f-exja"), exEn: $("f-exen"), notes: $("f-notes") };
-    const updatePreview = () => ($("f-preview").innerHTML = ruby(fields.ja.value));
-    fields.ja.addEventListener("input", updatePreview);
-
-    function refreshRows() {
-      $("rows").innerHTML = cardRows();
-      $("card-count").textContent = t("deck.cards", { n: deck.cards.length });
+    function refresh() {
+      $("rows").innerHTML = rows();
+      $("card-count").textContent = t("deck.words", { n: deck.cards.length });
     }
-    function resetForm() {
-      editingId = null;
-      Object.values(fields).forEach((f) => (f.value = ""));
-      $("form-title").textContent = t("deck.addCard");
-      $("f-save").textContent = t("deck.add");
-      $("f-cancel").hidden = true;
-      updatePreview();
-    }
+    const form = wireWordForm(() => deck, refresh);
 
     $("d-save").addEventListener("click", () => {
       deck.name = $("d-name").value.trim() || deck.name;
@@ -726,81 +1121,71 @@
       saveDecks();
       toast(t("toast.saved"));
     });
-    $("f-save").addEventListener("click", () => {
-      const v = {};
-      Object.keys(fields).forEach((k) => (v[k] = fields[k].value.trim()));
-      if (!v.ja || !v.en) return toast(t("deck.needBoth"));
-      if (editingId) {
-        Object.assign(deck.cards.find((c) => c.id === editingId), v);
-        toast(t("toast.saved"));
-      } else {
-        deck.cards.push(Object.assign({ id: uid() }, v));
-        toast(t("toast.added", { n: 1 }));
-      }
-      saveDecks();
-      resetForm();
-      refreshRows();
-      fields.ja.focus();
-    });
-    Object.values(fields).forEach((f) =>
-      f.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.isComposing) $("f-save").click();
-      })
-    );
-    $("f-cancel").addEventListener("click", resetForm);
-    $("rows").addEventListener("click", (e) => {
+    $("rows").addEventListener("click", async (e) => {
       const btn = e.target.closest("button");
       if (!btn) return;
       if (btn.dataset.edit) {
         const c = deck.cards.find((x) => x.id === btn.dataset.edit);
-        if (!c) return;
-        editingId = c.id;
-        Object.keys(fields).forEach((k) => (fields[k].value = c[k] || ""));
-        $("form-title").textContent = t("deck.editCard");
-        $("f-save").textContent = t("deck.update");
-        $("f-cancel").hidden = false;
-        updatePreview();
-        $("card-form").scrollIntoView({ behavior: "smooth", block: "center" });
+        if (c) form.edit(c);
       } else if (btn.dataset.del) {
-        if (!confirm(t("deck.confirmCard"))) return;
+        if (!(await ask(t("deck.confirmCard")))) return;
         deck.cards = deck.cards.filter((x) => x.id !== btn.dataset.del);
-        Object.keys(progress).forEach((k) => {
-          if (k.startsWith(deck.id + "|" + btn.dataset.del + "|")) delete progress[k];
-        });
+        delete progress[pkey(deck.id, btn.dataset.del)];
         saveDecks();
         saveProgress();
-        if (editingId === btn.dataset.del) resetForm();
-        refreshRows();
+        if (form.editingId === btn.dataset.del) form.reset();
+        refresh();
       }
     });
     $("bulk-add").addEventListener("click", () => {
-      const cards = parseDelimited($("bulk").value);
+      const cards = parseDelimited($("bulk").value, deck.lang);
       if (!cards.length) return toast(t("toast.bad"));
       deck.cards.push(...cards);
       saveDecks();
       $("bulk").value = "";
-      refreshRows();
+      refresh();
       toast(t("toast.added", { n: cards.length }));
     });
     $("export").addEventListener("click", () => download(deck.name.replace(/[\\/:*?"<>|]/g, "_") + ".csv", deckToCsv(deck), "text/csv;charset=utf-8"));
-    $("reset").addEventListener("click", () => {
-      if (!confirm(t("deck.confirmReset"))) return;
+    $("reset").addEventListener("click", async () => {
+      if (!(await ask(t("deck.confirmReset")))) return;
       Object.keys(progress).forEach((k) => {
         if (k.startsWith(deck.id + "|")) delete progress[k];
       });
       saveProgress();
       toast(t("toast.saved"));
     });
-    $("delete").addEventListener("click", () => {
-      if (!confirm(t("deck.confirmDelete"))) return;
+    $("delete").addEventListener("click", async () => {
+      if (!(await ask(t("deck.confirmDelete")))) return;
       decks = decks.filter((d) => d !== deck);
       Object.keys(progress).forEach((k) => {
         if (k.startsWith(deck.id + "|")) delete progress[k];
       });
+      ensureMyWords();
       saveDecks();
       saveProgress();
       location.hash = "#/";
     });
+  }
+
+  // ---------- Ranking ----------
+  function renderRanking() {
+    session = null;
+    const list = struggleList();
+    let html = '<div class="add-head">' + mascot(list.length ? "oops" : "calm", 64) + "<div><h1>" + esc(t("rank.title")) + '</h1><p class="muted">' + esc(t("rank.intro")) + "</p></div></div>";
+    if (!list.length) {
+      html += '<div class="panel muted">' + esc(t("rank.empty")) + "</div>";
+    } else {
+      html += '<div class="row" style="margin-bottom:12px"><a class="btn btn-primary" href="#/practice/tough">' + esc(t("rank.practice", { n: Math.min(20, list.length) })) + "</a></div>";
+      html += '<ol class="rank">' + list.slice(0, 50).map((x, i) => {
+        const medal = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+        const pct = Math.round((x.p.forgot / x.p.reviews) * 100);
+        return '<li><span class="rank-no">' + medal + '</span><div class="rank-main"><div><strong lang="' + x.deck.lang + '">' + esc(x.card.word) + "</strong>" +
+          (x.card.reading ? ' <span class="muted small">' + esc(x.card.reading) + "</span>" : "") + ' <span class="muted small">· ' + esc(catLabel(catOf(x.card, x.deck.lang))) + "</span></div>" +
+          '<div class="bar"><div style="width:' + pct + '%"></div></div><div class="muted small">' + esc(t("rank.forgot", { f: x.p.forgot, n: x.p.reviews })) + "</div></div></li>";
+      }).join("") + "</ol>";
+    }
+    app.innerHTML = html;
   }
 
   // ---------- Settings ----------
@@ -813,13 +1198,9 @@
   function renderSettings() {
     session = null;
     app.innerHTML = "<h1>" + esc(t("settings.title")) + '</h1><div class="panel">' +
-      '<div class="setting"><div class="title">' + esc(t("settings.ui")) + "</div>" + seg("uiLang", [["en", "English"], ["ja", "日本語"]], settings.uiLang) + "</div>" +
-      '<div class="setting"><div class="title">' + esc(t("settings.direction")) + "</div>" +
-      seg("direction", [["ja-en", t("settings.dir.ja-en")], ["en-ja", t("settings.dir.en-ja")], ["both", t("settings.dir.both")]], settings.direction) +
-      '<div class="help">' + esc(t("settings.dirHelp")) + "</div></div>" +
-      '<div class="setting"><div class="title">' + esc(t("settings.furigana")) + "</div>" +
-      seg("furigana", [["always", t("settings.furi.always")], ["answer", t("settings.furi.answer")], ["never", t("settings.furi.never")]], settings.furigana) + "</div>" +
+      '<div class="setting"><div class="title">' + esc(t("settings.mode")) + "</div>" + seg("mode", [["ja", "日本語"], ["en", "English"]], settings.mode) + "</div>" +
       '<div class="setting"><div class="title">' + esc(t("settings.newPerDay")) + '</div><input type="number" id="s-new" min="0" max="500" style="max-width:120px" value="' + settings.newPerDay + '"></div>' +
+      '<div class="setting"><div class="title">' + esc(t("settings.readingOnFront")) + "</div>" + seg("readingOnFront", [["true", t("settings.on")], ["false", t("settings.off")]], settings.readingOnFront) + "</div>" +
       '<div class="setting"><div class="title">' + esc(t("settings.autoSpeak")) + "</div>" + seg("autoSpeak", [["true", t("settings.on")], ["false", t("settings.off")]], settings.autoSpeak) + "</div>" +
       "</div>" +
       "<h2>" + esc(t("settings.backup")) + '</h2><div class="panel"><p class="help" style="margin-top:0">' + esc(t("settings.backupHelp")) + "</p>" +
@@ -832,10 +1213,10 @@
         if (!b) return;
         const name = el.dataset.seg;
         let val = b.dataset.val;
-        if (name === "autoSpeak") val = val === "true";
+        if (val === "true" || val === "false") val = val === "true";
+        if (name === "mode") return setMode(val);
         settings[name] = val;
         saveSettings();
-        applyChrome();
         renderSettings();
       })
     );
@@ -847,11 +1228,11 @@
       toast(t("toast.saved"));
     });
     document.getElementById("s-export").addEventListener("click", () => {
-      const data = { app: "bilingual-flashcards", version: 1, exportedAt: new Date().toISOString(), decks, progress, settings };
+      const data = { app: "bilingual-flashcards", version: 2, exportedAt: new Date().toISOString(), decks, progress, settings, stats };
       download("flashcards-backup-" + todayStr() + ".json", JSON.stringify(data, null, 2), "application/json");
     });
     document.getElementById("s-import").addEventListener("click", () =>
-      pickFile(".json,application/json", (text) => {
+      pickFile(".json,application/json", async (text) => {
         let data;
         try {
           data = JSON.parse(text);
@@ -859,50 +1240,66 @@
           return toast(t("toast.bad"));
         }
         if (!data || !Array.isArray(data.decks)) return toast(t("toast.bad"));
-        if (!confirm(t("settings.confirmImport"))) return;
+        if (!(await ask(t("settings.confirmImport")))) return;
         decks = data.decks;
         progress = data.progress || {};
         if (data.settings) settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+        if (data.stats) stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, data.stats);
+        ensureMyWords();
         saveDecks();
         saveProgress();
         saveSettings();
+        save(KEY.stats, stats);
         applyChrome();
         toast(t("toast.saved"));
         location.hash = "#/";
       })
     );
     document.getElementById("s-restore").addEventListener("click", () => {
-      starterDecks().forEach((sd) => {
-        if (!findDeck(sd.id)) decks.push(sd);
+      templateDecks().forEach((td) => {
+        const existing = findDeck(td.id);
+        if (!existing) decks.push(td);
+        else {
+          // Put back any template words that were deleted, keep everything else.
+          td.cards.forEach((c) => {
+            if (!existing.cards.some((x) => x.id === c.id)) existing.cards.push(c);
+          });
+        }
       });
       saveDecks();
       toast(t("toast.restored"));
     });
-    document.getElementById("s-reset").addEventListener("click", () => {
-      if (!confirm(t("settings.confirmResetAll"))) return;
-      decks = starterDecks();
+    document.getElementById("s-reset").addEventListener("click", async () => {
+      if (!(await ask(t("settings.confirmResetAll")))) return;
+      decks = templateDecks();
+      ensureMyWords();
       progress = {};
+      stats = { streak: 0, best: 0, last: null, days: [] };
       localStorage.removeItem(KEY.daily);
+      save(KEY.stats, stats);
       saveDecks();
       saveProgress();
+      renderStreakBadge();
       location.hash = "#/";
-      render();
     });
   }
 
   function renderNotFound() {
-    app.innerHTML = '<p class="muted">Not found / 見つかりません</p><a class="btn" href="#/">' + esc(t("study.back")) + "</a>";
+    app.innerHTML = '<div class="done panel">' + mascot("oops", 80) + '<p class="muted">' + esc(t("notFound")) + '</p><a class="btn" href="#/">' + esc(t("study.back")) + "</a></div>";
   }
 
   // ---------- Router ----------
   function render() {
     const h = location.hash || "#/";
     let m;
-    if ((m = h.match(/^#\/study\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), false);
-    else if ((m = h.match(/^#\/practice\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), true);
+    if ((m = h.match(/^#\/study\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "due");
+    else if ((m = h.match(/^#\/practice\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "practice");
     else if ((m = h.match(/^#\/deck\/(.+)$/))) renderDeck(decodeURIComponent(m[1]));
+    else if (h === "#/add") renderAdd();
+    else if (h === "#/ranking") renderRanking();
     else if (h === "#/settings") renderSettings();
     else renderHome();
+    document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
   }
   window.addEventListener("hashchange", () => {
     session = null;

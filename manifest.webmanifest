@@ -1,9 +1,9 @@
 {
-  "name": "Bilingual Flashcards",
-  "short_name": "Flashcards",
+  "name": "Kotoba Flash",
+  "short_name": "Kotoba Flash",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#faf7f2",
-  "theme_color": "#c0392b",
+  "background_color": "#fffaf0",
+  "theme_color": "#ff6b5b",
   "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
