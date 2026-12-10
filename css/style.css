@@ -127,7 +127,6 @@ details.panel summary { cursor: pointer; font-weight: 700; }
 
 /* ---------- Mascot ---------- */
 .mascot { flex: none; overflow: visible; }
-.m-body { fill: var(--sun); }
 .mascot-happy { animation: hop 0.5s ease; }
 .mascot-oops { animation: wobble 0.5s ease; }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } }

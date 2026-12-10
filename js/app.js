@@ -233,7 +233,7 @@
       "nav.settings": "Settings",
       "nav.home": "Home",
       footer: "Your words and progress are saved in this browser only.",
-      "home.hello": "Ready to keep your English sharp?",
+      "home.hello": "Kuromame: Ready to keep your English sharp? Woof!",
       "home.todayCount": "{n} words to review today",
       "home.nothing": "All caught up! Nice work.",
       "home.start": "Start",
@@ -278,8 +278,8 @@
       "study.d1": "tomorrow",
       "study.d": "in {n} days",
       "study.mo": "in {n} months",
-      "study.cheerGood": ["Nice!", "You got it!", "Sharp!", "Boom!", "Yes!"],
-      "study.cheerBad": ["No worries!", "Next time!", "It'll stick!", "Almost!"],
+      "study.cheerGood": ["Nice!", "You got it!", "Woof!", "Good human!", "Yes!"],
+      "study.cheerBad": ["No worries!", "Next time!", "It'll stick!", "Ruff... almost!"],
       "study.example": "Example",
       "study.notes": "Note",
       "add.title": "Add a new word",
@@ -349,7 +349,7 @@
       "nav.settings": "設定",
       "nav.home": "ホーム",
       footer: "単語と学習記録はこのブラウザの中だけに保存されます。",
-      "home.hello": "今日も日本語をみがこう！",
+      "home.hello": "クロマメ「今日も日本語をみがこうワン！」",
       "home.todayCount": "今日の復習：{n} 語",
       "home.nothing": "全部終わりました。おつかれさま！",
       "home.start": "スタート",
@@ -394,8 +394,8 @@
       "study.d1": "明日",
       "study.d": "{n}日後",
       "study.mo": "{n}か月後",
-      "study.cheerGood": ["やった！", "さすが！", "その調子！", "バッチリ！", "いいね！"],
-      "study.cheerBad": ["ドンマイ！", "次こそ！", "大丈夫！", "おしい！"],
+      "study.cheerGood": ["やったワン！", "さすが！", "その調子！", "バッチリ！", "ワン！"],
+      "study.cheerBad": ["ドンマイ！", "次こそワン！", "大丈夫！", "おしい！"],
       "study.example": "例文",
       "study.notes": "メモ",
       "add.title": "新しい言葉を追加",
@@ -469,26 +469,42 @@
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const catLabel = (c) => (CAT_ICON[c] ? CAT_ICON[c] + " " : "") + t("cat." + c);
 
-  // ---------- Mascot ----------
-  // A little round buddy whose face changes with how you're doing.
+  // ---------- Mascot: Kuromame (クロマメ) ----------
+  // The app's main character, a black shiba drawn from a photo of Yosuke's dog.
+  // mood: calm | happy | oops | think
   function mascot(mood, size) {
     size = size || 56;
+    const FUR = "#26262b", INK = "#161618", WHITE = "#fbf8f2", EYE = "#5a3420", TONGUE = "#ff7f98";
     const eyes = {
-      calm: '<circle cx="38" cy="46" r="5"/><circle cx="62" cy="46" r="5"/>',
-      happy: '<path d="M31 47q7-9 14 0M55 47q7-9 14 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
-      oops: '<path d="M33 41l10 10M43 41l-10 10M57 41l10 10M67 41l-10 10" stroke-width="4" stroke-linecap="round"/>',
-      think: '<circle cx="40" cy="44" r="5"/><circle cx="64" cy="44" r="5"/>',
+      calm: '<circle cx="37" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="63" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="38.6" cy="50.3" r="1.7" fill="#fff"/><circle cx="64.6" cy="50.3" r="1.7" fill="#fff"/>',
+      happy: '<path d="M31 54q6-8 12 0M57 54q6-8 12 0" fill="none" stroke="' + WHITE + '" stroke-width="3.6" stroke-linecap="round"/>',
+      oops: '<path d="M32 48l9 8M41 48l-9 8M59 48l9 8M68 48l-9 8" stroke="' + WHITE + '" stroke-width="3.4" stroke-linecap="round"/>',
+      think: '<circle cx="38" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="64" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="39.5" cy="48" r="1.7" fill="#fff"/><circle cx="65.5" cy="48" r="1.7" fill="#fff"/>',
     }[mood] || "";
     const mouth = {
-      calm: '<path d="M42 60q8 7 16 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
-      happy: '<path d="M38 58q12 16 24 0z" fill="#3a1d1d" stroke-width="3" stroke-linejoin="round"/>',
-      oops: '<path d="M40 64q5-5 10 0t10 0" fill="none" stroke-width="4" stroke-linecap="round"/>',
-      think: '<circle cx="54" cy="62" r="4" fill="none" stroke-width="3.5"/>',
+      calm: '<path d="M50 70v3M42 72q4 4 8 1q4 3 8-1" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M46.5 74.5q3.5 7 7 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2"/>',
+      happy: '<path d="M38 71q12 14 24 0z" fill="#3b1d24" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M43.5 75q0 16 6.5 16t6.5-16z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 78v8" stroke="#d9546f" stroke-width="1.6" stroke-linecap="round"/>',
+      oops: '<path d="M41 76q3-3 6 0t6 0t6 0" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M80 30q-5 7 0 9q5-2 0-9z" fill="#8fd3ff" stroke="' + INK + '" stroke-width="1.8"/>',
+      think: '<path d="M50 70v3" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="3.2" ry="3.6" fill="#3b1d24" stroke="' + INK + '" stroke-width="2"/>',
     }[mood] || "";
-    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" aria-hidden="true">' +
-      '<path class="m-body" d="M50 8c26 0 42 18 42 44s-16 40-42 40S8 78 8 52 24 8 50 8z" stroke="#222" stroke-width="4"/>' +
-      '<ellipse cx="27" cy="62" rx="7" ry="4.5" fill="#ff9aa2" opacity=".8"/><ellipse cx="73" cy="62" rx="7" ry="4.5" fill="#ff9aa2" opacity=".8"/>' +
-      '<g fill="#222" stroke="#222">' + eyes + mouth + "</g></svg>";
+    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Kuromame">' +
+      // ears
+      '<path d="M17 47L16 9q2-3 5-1l25 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M83 47L84 9q-2-3-5-1L54 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M22 36l-1-19l16 12z" fill="#7d7478"/><path d="M78 36l1-19l-16 12z" fill="#7d7478"/>' +
+      // collar
+      '<path d="M22 84q28 16 56 0l2 9q-30 17-60 0z" fill="#d7df3c" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M22 89q28 15 57 0" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
+      // head
+      '<path d="M50 20c22 0 37 15 37 36s-16 32-37 32s-37-11-37-32s15-36 37-36z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3"/>' +
+      // white cheeks and muzzle (urajiro)
+      '<path d="M17 64q8-10 20-6q7-4 13-3q6-1 13 3q12-4 20 6q-4 22-33 24q-29-2-33-24z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      // eyebrow spots
+      '<ellipse cx="36" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/><ellipse cx="64" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/>' +
+      eyes +
+      // nose
+      '<path d="M42.5 64q0-5 7.5-5t7.5 5q0 5-7.5 6.5q-7.5-1.5-7.5-6.5z" fill="' + INK + '"/><ellipse cx="47.5" cy="62" rx="2.2" ry="1.2" fill="#666"/>' +
+      mouth + "</svg>";
   }
 
   // ---------- UI helpers ----------
