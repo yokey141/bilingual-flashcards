@@ -334,10 +334,7 @@
       head += "<small>" + esc(labels[d.getDay()]) + "</small>";
     }
     return '<div class="walk' + (compact ? " compact" : "") + (done ? " walked" : "") + '">' +
-      '<div class="walk-scene ' + (done ? "is-walking" : "is-ready") + '"><div class="ground"></div>' +
-      walker(compact ? 96 : 120, done ? { walking: true, leash: true } : { excited: true, leash: true }) +
-      (done ? "" : '<span class="bang">!</span>') + "</div>" +
-      '<div class="walk-top">' +
+      '<div class="walk-top">' + mascot(done ? "happy" : n ? "think" : "calm", compact ? 54 : 64) +
       '<div class="walk-main"><div class="walk-num"><b>' + n + "</b><span>" + esc(t("streak.unit", { n })) + "</span></div>" +
       (r >= 0 ? '<div class="rank-badge">' + esc(rankName(r)) + "</div>" : "") +
       '<div class="walk-say">' + esc(done ? t("streak.doneToday") : n ? t("streak.waiting") : t("streak.zero")) + "</div></div></div>" +
@@ -791,45 +788,52 @@
       mouth + "</svg>";
   }
 
-  // Kuromame from the side, for walking. Legs, tail and body are animated with CSS
-  // (.walker.walking). opts.leash draws a pink leash up to the top-right corner.
+  // Kuromame from the side, for walking (drawn from Yosuke's photo): small black body,
+  // straight tail pointing up, tan legs with white paws, beige harness, slack leash.
+  // Legs, tail and leash move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", PINK = "#ff4f8b";
+    const FUR = "#26262b", INK = "#161618", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#ff4f8b";
     const leg = (x, cls) =>
-      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 50px"><rect x="' + x + '" y="48" width="7" height="20" rx="3.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2"/>' +
-      '<rect x="' + (x + 1) + '" y="61" width="5" height="6" rx="2.5" fill="' + WHITE + '"/></g>';
-    return '<svg class="walker' + (opts.walking ? " walking" : "") + (opts.excited ? " excited" : "") + '" width="' + size + '" height="' + Math.round(size * 0.72) + '" viewBox="0 0 120 86" role="img" aria-label="Kuromame">' +
-      (opts.leash ? '<path class="leash" d="M126 -40 C 118 0, 104 30, 95 47" fill="none" stroke="' + PINK + '" stroke-width="3" stroke-linecap="round" pathLength="100"/>' : "") +
+      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 60px">' +
+      '<path d="M' + x + ' 58h7v20q0 4-3.5 4t-3.5-4z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<path d="M' + (x + 0.9) + ' 70h5.2v8q0 3-2.6 3t-2.6-3z" fill="' + TAN + '"/>' +
+      '<ellipse cx="' + (x + 3.5) + '" cy="81.4" rx="3.6" ry="2" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.4"/></g>';
+    return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
+      // slack leash from the harness ring up to your hand, with a little wiggle
+      '<path class="leash" d="M63 41 C 54 30, 66 22, 59 10 S 56 -8, 62 -22" fill="none" stroke="' + PINK + '" stroke-width="2.4" stroke-linecap="round"/>' +
       '<g class="w-body">' +
-      leg(30, "la") + leg(42, "lb") +
-      // curly tail
-      '<g class="tail" style="transform-origin:26px 36px"><path d="M27 38c-10 -2 -14 -12 -8 -19c6 -6 15 -2 13 5c-1 4 -6 5 -8 2" fill="none" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/>' +
-      '<path d="M27 38c-10 -2 -14 -12 -8 -19c6 -6 15 -2 13 5c-1 4 -6 5 -8 2" fill="none" stroke="' + FUR + '" stroke-width="5" stroke-linecap="round"/>' +
-      '<path d="M18 22c3-4 9-4 12 0" fill="none" stroke="' + WHITE + '" stroke-width="2.4" stroke-linecap="round"/></g>' +
-      '<ellipse cx="56" cy="44" rx="32" ry="17" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/>' +
-      '<path d="M66 56q10 3 20-6q2 8-6 11q-8 2-14-5z" fill="' + WHITE + '"/>' +
-      leg(64, "lb") + leg(76, "la") +
-      // collar
-      '<path d="M80 34q8 10 16 6l2 6q-10 5-20-5z" fill="' + PINK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-      '<circle cx="95" cy="47" r="2.6" fill="#ffd1e1" stroke="' + INK + '" stroke-width="1.6"/>' +
-      '<g class="w-head" style="transform-origin:88px 34px">' +
-      // ears
+      leg(34, "la") + leg(44, "lb") +
+      // straight tail pointing to the sky
+      '<g class="tail" style="transform-origin:33px 46px">' +
+      '<path d="M33 47 C 31 37, 30 27, 31 15" fill="none" stroke="' + INK + '" stroke-width="8.5" stroke-linecap="round"/>' +
+      '<path d="M33 47 C 31 37, 30 27, 31 15" fill="none" stroke="' + FUR + '" stroke-width="5.2" stroke-linecap="round"/>' +
+      '<path d="M35 44 C 33.6 36, 33 28, 33.5 19" fill="none" stroke="' + TAN + '" stroke-width="1.8" stroke-linecap="round"/></g>' +
+      // small body
+      '<ellipse cx="52" cy="52" rx="22" ry="12.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
+      '<path d="M60 61q8 2 13-5q1 6-4 8q-5 1.5-9-3z" fill="' + WHITE + '"/>' +
+      leg(58, "lb") + leg(67, "la") +
+      // beige harness: chest strap + neck strap
+      '<path d="M61 41q4 10 1.5 22" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
+      '<path d="M61 41q4 10 1.5 22" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
+      '<path d="M69 37q4 8 9 9" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
+      '<path d="M69 37q4 8 9 9" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
+      '<circle cx="63" cy="41" r="2.2" fill="#c0c0c6" stroke="' + INK + '" stroke-width="1.3"/>' +
+      // head (chibi: a bit big for the body)
+      '<g class="w-head" style="transform-origin:80px 30px"><g transform="translate(81 27) scale(.86) translate(-91 -27)">' +
       '<path d="M78 18 L80 2 Q82 -1 85 2 L92 13z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<path d="M81 13 L82 5 L88 12z" fill="#d9a8b2"/>' +
       '<path d="M93 13 L101 3 Q104 1 105 5 L104 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<path d="M97 12 L102 6 L102 15z" fill="#d9a8b2"/>' +
       '<circle cx="91" cy="27" r="17" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/>' +
-      // muzzle + cheek
       '<path d="M88 33c4-5 14-6 20-3c5 2 5 9 0 11c-7 3-17 2-21-2c-1-2-1-4 1-6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
       '<ellipse cx="109" cy="31" rx="3.4" ry="2.8" fill="' + INK + '"/>' +
-      (opts.walking || opts.excited ? '<path d="M100 40q1 8 5 7q3-1 1-8z" fill="#ff8aa1" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' : "") +
+      '<path d="M100 40q1 8 5 7q3-1 1-8z" fill="#ff8aa1" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' +
       '<ellipse cx="96" cy="20" rx="3" ry="2.2" fill="' + WHITE + '"/>' +
-      (opts.excited || opts.walking ? '<path d="M93 27q3.5-4.5 7 0" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>' : '<ellipse cx="97" cy="27" rx="2.6" ry="3" fill="#3b2219"/><circle cx="98" cy="25.8" r=".9" fill="#fff"/>') +
+      '<path d="M93 27q3.5-4.5 7 0" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>' +
       '<ellipse cx="94" cy="36" rx="4" ry="2.4" fill="#ff9fb3" opacity=".8"/>' +
-      "</g></g></svg>";
+      "</g></g></g></svg>";
   }
-  // The app's name, with "mame" in pink.
   // Logo: a pink paw in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
   // next to a clean lowercase wordmark.
   function logoMark(size) {
@@ -1292,7 +1296,7 @@
     const bar =
       '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
       '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
-      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(44) + "</div></div>" +
+      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(58) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
 
     if (!s.queue.length) {

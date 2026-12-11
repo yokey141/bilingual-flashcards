@@ -375,40 +375,31 @@ body.start-open { overflow: hidden; }
 .start-go { background: var(--pink); border-color: #fff; box-shadow: 4px 4px 0 #000; }
 .start .linkish { color: #c8c8cc; }
 
-/* ---------- Walking Kuromame ---------- */
+/* ---------- Walking Kuromame (flashcards only) ---------- */
 .walker { display: block; overflow: visible; }
-.walker .leg { transform-box: view-box; }
-.walker.walking .la { animation: legswing 0.36s ease-in-out infinite alternate; }
-.walker.walking .lb { animation: legswing 0.36s ease-in-out infinite alternate-reverse; }
-.walker.walking .w-body { animation: trot 0.36s ease-in-out infinite alternate; }
-.walker .tail { transform-box: view-box; animation: wag 0.9s ease-in-out infinite alternate; }
-.walker.walking .tail, .walker.excited .tail { animation-duration: 0.18s; }
-@keyframes legswing { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
-@keyframes trot { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
-@keyframes wag { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+.walker .leg, .walker .tail, .walker .leash { transform-box: view-box; }
+.walker.walking .la { animation: legswing 0.32s ease-in-out infinite alternate; }
+.walker.walking .lb { animation: legswing 0.32s ease-in-out infinite alternate-reverse; }
+.walker.walking .w-body { animation: trot 0.32s ease-in-out infinite alternate; }
+.walker .tail { animation: wag 1.4s ease-in-out infinite alternate; }
+.walker.walking .tail { animation-duration: 0.32s; }
+.walker .leash { transform-origin: 63px 41px; }
+.walker.walking .leash { animation: sway 0.64s ease-in-out infinite alternate; }
+@keyframes legswing { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes trot { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@keyframes wag { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
-/* Progress trail: Kuromame walks to where you are */
-.trail { flex: 1; position: relative; padding-top: 30px; }
-.trail .progress { height: 12px; }
-.trail .progress > div { transition: width 1s ease-in-out; background: repeating-linear-gradient(90deg, var(--pink) 0 10px, #ff8fb5 10px 14px); }
-.trail-dog { position: absolute; top: -2px; transition: left 1s ease-in-out, transform 1s ease-in-out; pointer-events: none; }
+/* Progress trail: a strip of grass; Kuromame walks on it to where you are */
+.trail { flex: 1; position: relative; padding-top: 50px; }
+.trail .progress { position: relative; height: 14px; border-radius: 8px; overflow: visible; background: #d7e9cf; border: 2px solid var(--line); }
+.trail .progress > div { height: 100%; border-radius: 6px 0 0 6px; transition: width 1s ease-in-out; background: #7fbf6a; }
+.trail .progress::before { content: ""; position: absolute; left: 2px; right: 2px; top: -7px; height: 7px; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='7'%3E%3Cpath d='M1 7 L3 1 L5 7 M6 7 L8.5 0 L11 7 M10 7 L12 2.5 L14 7' fill='%237fbf6a' stroke='%23161618' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x; background-size: 14px 7px; }
+.trail-dog { position: absolute; bottom: 9px; transition: left 1s ease-in-out, transform 1s ease-in-out; pointer-events: none; z-index: 1; }
 .study-top { align-items: flex-end; }
 
-/* Walk card scene: leash goes on, Kuromame gets excited / goes for the walk */
-.walk-scene { position: relative; height: 104px; border-radius: 14px; background: linear-gradient(#fff 0, #f6f6f7 70%); border: 2px solid var(--line); overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
-.walk.compact .walk-scene { height: 86px; }
-.walk-scene .walker { margin-bottom: 8px; position: relative; z-index: 1; }
-.walk-scene .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; border-top: 2px solid var(--line); background-color: #ebebeb; background-image: repeating-linear-gradient(90deg, #c4c4c9 0 14px, transparent 14px 34px); background-size: 34px 3px; background-repeat: repeat-x; background-position: 0 4px; }
-.walk-scene.is-walking .ground { animation: groundmove 0.7s linear infinite; }
-@keyframes groundmove { from { background-position: 0 4px; } to { background-position: -34px 4px; } }
-.walk-scene.is-ready .leash { stroke-dasharray: 100; animation: leashon 3.6s ease-in-out infinite; }
-@keyframes leashon { 0% { stroke-dashoffset: 100; } 30%, 100% { stroke-dashoffset: 0; } }
-.walk-scene.is-ready .w-body { animation: excited 3.6s ease-in-out infinite; transform-box: view-box; transform-origin: 56px 70px; }
-@keyframes excited { 0%, 34% { transform: none; } 42% { transform: translateY(-10px) rotate(-4deg); } 50% { transform: none; } 58% { transform: translateY(-12px) rotate(3deg); } 66%, 100% { transform: none; } }
-.walk-scene.is-ready .w-head { transform-box: view-box; animation: headtilt 3.6s ease-in-out infinite; }
-@keyframes headtilt { 0%, 20% { transform: rotate(0); } 28% { transform: rotate(-12deg); } 34%, 100% { transform: rotate(0); } }
-.bang { position: absolute; top: 8px; left: 58%; font-weight: 800; font-size: 1.6rem; color: var(--pink); -webkit-text-stroke: 1px var(--ink); opacity: 0; animation: bang 3.6s ease-in-out infinite; }
-@keyframes bang { 0%, 34% { opacity: 0; transform: scale(0.4); } 40% { opacity: 1; transform: scale(1.2); } 70% { opacity: 1; transform: scale(1); } 80%, 100% { opacity: 0; } }
 .walk-top { align-items: flex-start; }
 #brand-mascot .logo-mark circle { fill: #fff; }
 #brand-mascot { display: block; }
