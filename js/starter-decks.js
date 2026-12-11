@@ -256,3 +256,34 @@ window.STARTER_CATEGORIES = (function () {
   Object.keys(groups).forEach((cat) => groups[cat].forEach((w) => (map[w] = cat)));
   return map; // anything not listed falls back to the automatic guess, usually "daily"
 })();
+
+// Pronunciation (American English IPA) for the English template words.
+window.STARTER_PRONUNCIATION = {
+  "ubiquitous": "/juːˈbɪkwɪtəs/", "meticulous": "/məˈtɪkjələs/", "ambiguous": "/æmˈbɪɡjuəs/", "pragmatic": "/præɡˈmætɪk/",
+  "eloquent": "/ˈɛləkwənt/", "resilient": "/rɪˈzɪliənt/", "candid": "/ˈkændɪd/", "diligent": "/ˈdɪlɪdʒənt/",
+  "tedious": "/ˈtiːdiəs/", "mundane": "/mʌnˈdeɪn/", "frugal": "/ˈfruːɡəl/", "gregarious": "/ɡrɪˈɡɛriəs/",
+  "reticent": "/ˈrɛtɪsənt/", "complacent": "/kəmˈpleɪsənt/", "conscientious": "/ˌkɑːnʃiˈɛnʃəs/", "benevolent": "/bəˈnɛvələnt/",
+  "cynical": "/ˈsɪnɪkəl/", "nostalgic": "/nɑːˈstældʒɪk/", "inevitable": "/ɪˈnɛvɪtəbəl/", "arbitrary": "/ˈɑːrbɪtrɛri/",
+  "plausible": "/ˈplɔːzəbəl/", "feasible": "/ˈfiːzəbəl/", "tentative": "/ˈtɛntətɪv/", "coherent": "/koʊˈhɪrənt/",
+  "concise": "/kənˈsaɪs/", "redundant": "/rɪˈdʌndənt/", "obsolete": "/ˌɑːbsəˈliːt/", "versatile": "/ˈvɜːrsətəl/",
+  "vulnerable": "/ˈvʌlnərəbəl/", "lenient": "/ˈliːniənt/", "adamant": "/ˈædəmənt/", "ambivalent": "/æmˈbɪvələnt/",
+  "apprehensive": "/ˌæprɪˈhɛnsɪv/", "elated": "/ɪˈleɪtɪd/", "indifferent": "/ɪnˈdɪfərənt/", "empathy": "/ˈɛmpəθi/",
+  "nuance": "/ˈnuːɑːns/", "dilemma": "/dɪˈlɛmə/", "consensus": "/kənˈsɛnsəs/", "premise": "/ˈprɛmɪs/",
+  "incentive": "/ɪnˈsɛntɪv/", "hindsight": "/ˈhaɪndsaɪt/", "leverage": "/ˈlɛvərɪdʒ/", "bottleneck": "/ˈbɑːtəlnɛk/",
+  "stigma": "/ˈstɪɡmə/", "anecdote": "/ˈænɪkdoʊt/", "euphemism": "/ˈjuːfəmɪzəm/", "epiphany": "/ɪˈpɪfəni/",
+  "paradox": "/ˈpærədɑːks/", "cliché": "/kliːˈʃeɪ/", "procrastinate": "/proʊˈkræstɪneɪt/", "alleviate": "/əˈliːvieɪt/",
+  "mitigate": "/ˈmɪtɪɡeɪt/", "exacerbate": "/ɪɡˈzæsərbeɪt/", "scrutinize": "/ˈskruːtənaɪz/", "deteriorate": "/dɪˈtɪriəreɪt/",
+  "undermine": "/ˌʌndərˈmaɪn/", "reconcile": "/ˈrɛkənsaɪl/", "advocate": "/ˈædvəkeɪt/ (verb) · /ˈædvəkət/ (noun)",
+  "comply": "/kəmˈplaɪ/", "compromise": "/ˈkɑːmprəmaɪz/", "deter": "/dɪˈtɜːr/",
+  "elaborate": "/ɪˈlæbəreɪt/ (verb) · /ɪˈlæbərət/ (adj.)", "emulate": "/ˈɛmjəleɪt/", "endorse": "/ɪnˈdɔːrs/",
+  "fluctuate": "/ˈflʌktʃueɪt/", "hinder": "/ˈhɪndər/", "implement": "/ˈɪmplɪmɛnt/", "infer": "/ɪnˈfɜːr/",
+  "linger": "/ˈlɪŋɡər/", "ponder": "/ˈpɑːndər/", "reiterate": "/riˈɪtəreɪt/", "relinquish": "/rɪˈlɪŋkwɪʃ/",
+  "substantiate": "/səbˈstænʃieɪt/", "thrive": "/θraɪv/", "dwindle": "/ˈdwɪndəl/", "grapple": "/ˈɡræpəl/",
+  "nonchalant": "/ˌnɑːnʃəˈlɑːnt/", "serendipity": "/ˌsɛrənˈdɪpɪti/", "nitpick": "/ˈnɪtpɪk/", "bittersweet": "/ˈbɪtərswiːt/",
+  "cringe": "/krɪndʒ/", "wholesome": "/ˈhoʊlsəm/", "quirky": "/ˈkwɜːrki/", "savvy": "/ˈsævi/",
+  "snarky": "/ˈsnɑːrki/", "hectic": "/ˈhɛktɪk/", "cozy": "/ˈkoʊzi/", "awkward": "/ˈɔːkwərd/", "blunt": "/blʌnt/",
+  "the elephant in the room": "/ði ˈɛlɪfənt ɪn ðə ruːm/", "a blessing in disguise": "/ə ˈblɛsɪŋ ɪn dɪsˈɡaɪz/",
+  "bite the bullet": "/baɪt ðə ˈbʊlɪt/", "cut corners": "/kʌt ˈkɔːrnərz/", "hit the nail on the head": "/hɪt ðə neɪl ɑːn ðə hɛd/",
+  "on the fence": "/ɑːn ðə fɛns/", "beat around the bush": "/biːt əˈraʊnd ðə bʊʃ/", "a long shot": "/ə lɔːŋ ʃɑːt/",
+  "back to square one": "/bæk tə skwɛr wʌn/", "under the weather": "/ˈʌndər ðə ˈwɛðər/",
+};

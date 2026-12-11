@@ -112,6 +112,7 @@
       cards: d.cards.map((c, i) => {
         const card = { id: d.id + "-" + i, word: c[0], reading: c[1] || "", meaning: c[2] || "", example: c[3] || "", notes: c[4] || "" };
         card.cat = overrides[c[0]] || "daily";
+        if (d.lang === "en") card.pron = (window.STARTER_PRONUNCIATION || {})[c[0]] || "";
         return card;
       }),
     }));
@@ -135,6 +136,17 @@
     decks = templateDecks();
     ensureMyWords();
     save(KEY.decks, decks);
+  } else {
+    // Older saves: add pronunciation to English template words that don't have it yet.
+    const prons = window.STARTER_PRONUNCIATION || {};
+    let changed = false;
+    decks.forEach((d) => d.lang === "en" && d.cards.forEach((c) => {
+      if (!c.pron && prons[c.word]) {
+        c.pron = prons[c.word];
+        changed = true;
+      }
+    }));
+    if (changed) save(KEY.decks, decks);
   }
 
   const saveDecks = () => save(KEY.decks, decks);
@@ -341,6 +353,9 @@
       "toast.saveFailed": "Couldn't save (browser storage full or blocked)",
       "toast.noVoice": "Your browser has no voice for this language",
       speak: "Play audio",
+      speakSlow: "Play slowly",
+      "form.pron": "Pronunciation (IPA, optional)",
+      "form.pronHelp": "Leave empty and it's looked up automatically.",
       notFound: "Not found",
     },
     ja: {
@@ -457,6 +472,7 @@
       "toast.saveFailed": "保存できませんでした（ブラウザの保存領域がいっぱいか無効です）",
       "toast.noVoice": "このブラウザにはこの言語の音声がありません",
       speak: "音声を再生",
+      speakSlow: "ゆっくり再生",
       notFound: "見つかりません",
     },
   };
@@ -605,7 +621,7 @@
   }
 
   // ---------- Speech ----------
-  function speak(text, lang) {
+  function speak(text, lang, rate) {
     if (!("speechSynthesis" in window) || !text) return;
     const synth = window.speechSynthesis;
     synth.cancel();
@@ -615,10 +631,42 @@
     const v = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang));
     if (v) u.voice = v;
     else if (voices.length) toast(t("toast.noVoice"));
-    u.rate = lang === "ja" ? 0.95 : 1;
+    u.rate = rate || (lang === "ja" ? 0.95 : 1);
     synth.speak(u);
   }
   if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+
+  // ---------- English pronunciation lookup ----------
+  // English words you add get their pronunciation (IPA) filled in from a free
+  // online dictionary (dictionaryapi.dev). Only the word itself is sent.
+  const pronPending = {};
+  function lookupPron(word) {
+    const w = String(word || "").trim().toLowerCase();
+    if (!w || !window.fetch) return Promise.resolve(null);
+    return fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w))
+      .then((r) => (r.status === 404 ? [] : r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return null; // network or server problem: try again another time
+        for (const entry of data) {
+          const text = entry.phonetic || ((entry.phonetics || []).find((ph) => ph.text) || {}).text;
+          if (text) return text.startsWith("/") || text.startsWith("[") ? text : "/" + text + "/";
+        }
+        return ""; // the dictionary doesn't know this one
+      })
+      .catch(() => null);
+  }
+  function fillPron(card, onDone) {
+    if (card.pron || card.pronChecked || pronPending[card.id]) return;
+    pronPending[card.id] = true;
+    lookupPron(card.word).then((ipa) => {
+      delete pronPending[card.id];
+      if (ipa === null) return;
+      if (ipa) card.pron = ipa;
+      else card.pronChecked = true;
+      saveDecks();
+      if (ipa && onDone) onDone(ipa);
+    });
+  }
 
   // ---------- CSV ----------
   function parseDelimited(text, lang) {
@@ -661,7 +709,7 @@
       .map((r) =>
         r.length === 2
           ? { word: r[0], reading: "", meaning: r[1], example: "", notes: "", cat: "" }
-          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "" }
+          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "" }
       )
       .filter((c) => c.meaning)
       .map((c) => {
@@ -675,8 +723,8 @@
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function deckToCsv(deck) {
-    const lines = [["word", "reading", "meaning", "example", "notes", "category"].join(",")];
-    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang)].map(csvCell).join(",")));
+    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation"].join(",")];
+    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron].map(csvCell).join(",")));
     return "﻿" + lines.join("\r\n") + "\r\n";
   }
 
@@ -885,12 +933,14 @@
     const c = item.card;
     const lang = item.deck.lang;
     const isJa = lang === "ja";
-    const speakBtn = (what) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(t("speak")) + '" title="' + esc(t("speak")) + '">🔊</button>';
+    const speakBtn = (what, icon, label) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(label || t("speak")) + '" title="' + esc(label || t("speak")) + '">' + (icon || "🔊") + "</button>";
     const showReadingNow = c.reading && (s.flipped || !isJa || settings.readingOnFront);
 
     let inner = '<span class="cat-tag">' + esc(catLabel(catOf(c, lang))) + "</span>" +
       '<div class="word-wrap"><div class="word" lang="' + lang + '">' + esc(c.word) + "</div>" +
-      (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") + speakBtn("word") + "</div>";
+      (isJa ? "" : '<div class="pron" id="pron">' + esc(c.pron || "") + "</div>") +
+      (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") +
+      '<div class="speak-row">' + speakBtn("word") + (isJa ? "" : speakBtn("slow", "🐢", t("speakSlow"))) + "</div></div>";
     if (s.flipped) {
       inner += '<div class="answer" lang="' + lang + '"><div class="meaning">' + ruby(c.meaning) + "</div>";
       if (c.example) inner += '<div class="example"><span class="tag">' + esc(t("study.example")) + "</span> " + ruby(c.example) + " " + speakBtn("example") + "</div>";
@@ -917,6 +967,7 @@
 
     const say = (what) => {
       if (what === "word") speak(isJa && c.reading ? c.reading : c.word, lang);
+      else if (what === "slow") speak(c.word, lang, 0.6);
       else speak(isJa ? plainReading(c.example) : c.example, lang);
     };
     app.querySelectorAll("[data-speak]").forEach((b) =>
@@ -932,6 +983,10 @@
       renderStudy(target, kind);
     };
     document.getElementById("card").addEventListener("click", flip);
+    if (!isJa && !c.pron) fillPron(c, (ipa) => {
+      const el = document.getElementById("pron");
+      if (el && s.queue[0] === item) el.textContent = ipa;
+    });
     const showBtn = document.getElementById("show");
     if (showBtn) showBtn.addEventListener("click", flip);
     app.querySelectorAll("[data-grade]").forEach((b) => b.addEventListener("click", () => grade(b.dataset.grade === "1")));
@@ -1069,6 +1124,7 @@
       (deckSelect || "") +
       '<div class="grid2"><div><label for="f-word">' + esc(t("form.word")) + '</label><input type="text" id="f-word" lang="' + lang + '" autocomplete="off"></div>' +
       '<div><label for="f-reading">' + esc(t("form.reading")) + '</label><input type="text" id="f-reading" lang="' + lang + '" autocomplete="off" placeholder="' + (isJa ? "あいまい" : "noun / verb / adj.") + '"></div></div>' +
+      (isJa ? "" : '<label for="f-pron">' + esc(t("form.pron")) + '</label><input type="text" id="f-pron" lang="en" autocomplete="off" placeholder="/juːˈbɪkwɪtəs/"><div class="help">' + esc(t("form.pronHelp")) + "</div>") +
       '<label for="f-meaning">' + esc(t("form.meaning")) + '</label><textarea id="f-meaning" lang="' + lang + '" rows="2"></textarea>' +
       '<label for="f-example">' + esc(t("form.example")) + '</label><input type="text" id="f-example" lang="' + lang + '" autocomplete="off">' +
       (isJa ? '<div class="help">漢字の後ろに [ ] でふりがなを付けられます：曖昧[あいまい]</div>' : "") +
@@ -1080,6 +1136,7 @@
   function wireWordForm(getDeck, onSaved) {
     const $ = (id) => document.getElementById(id);
     const fields = { word: $("f-word"), reading: $("f-reading"), meaning: $("f-meaning"), example: $("f-example"), notes: $("f-notes") };
+    if ($("f-pron")) fields.pron = $("f-pron");
     const catSel = $("f-cat");
     const title = $("form-title");
     const origTitle = title.textContent;
@@ -1108,18 +1165,22 @@
       if (!v.word || !v.meaning) return toast(t("form.need"));
       v.cat = catSel.value || guessCategory(v, deck.lang);
       if (api.editingId) {
-        Object.assign(deck.cards.find((c) => c.id === api.editingId), v);
+        var card = deck.cards.find((c) => c.id === api.editingId);
+        if (card.word !== v.word) delete card.pronChecked;
+        Object.assign(card, v);
         toast(t("toast.saved"));
       } else {
-        deck.cards.push(Object.assign({ id: uid() }, v));
+        var card = Object.assign({ id: uid() }, v);
+        deck.cards.push(card);
         toast(t("form.addedTo", { cat: catLabel(v.cat) }));
       }
       saveDecks();
       api.reset();
       fields.word.focus();
       if (onSaved) onSaved();
+      if (deck.lang === "en" && !card.pron) fillPron(card, () => onSaved && onSaved());
     });
-    [fields.word, fields.reading, fields.example, fields.notes].forEach((f) =>
+    [fields.word, fields.reading, fields.pron, fields.example, fields.notes].filter(Boolean).forEach((f) =>
       f.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.isComposing) $("f-save").click();
       })
@@ -1157,7 +1218,7 @@
 
     function rows() {
       return deck.cards.map((c) =>
-        '<tr><td class="w-cell" lang="' + deck.lang + '"><strong>' + esc(c.word) + "</strong>" + (c.reading ? '<div class="help">' + esc(c.reading) + "</div>" : "") +
+        '<tr><td class="w-cell" lang="' + deck.lang + '"><strong>' + esc(c.word) + "</strong>" + (c.pron ? '<div class="help">' + esc(c.pron) + "</div>" : "") + (c.reading ? '<div class="help">' + esc(c.reading) + "</div>" : "") +
         '</td><td lang="' + deck.lang + '">' + esc(plainKanji(c.meaning)) + '<div class="help">' + esc(catLabel(catOf(c, deck.lang))) + "</div></td>" +
         '<td class="actions"><button type="button" data-edit="' + esc(c.id) + '">' + esc(t("deck.edit")) + '</button> <button type="button" class="btn-danger" data-del="' + esc(c.id) + '">' + esc(t("deck.del")) + "</button></td></tr>"
       ).join("");
