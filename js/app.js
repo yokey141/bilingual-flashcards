@@ -80,6 +80,9 @@
     house: '<path d="M4 11L12 4l8 7" fill="none" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19v-4.5q2-1.6 4 0V19" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.5"/>',
     party: '<path d="M4 20l4.5-12 7.5 7.5z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12.5l4.5 4.5" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="5" r="1.3" fill="' + ICO_INK + '"/><circle cx="20" cy="9" r="1.3" fill="' + ICO_PINK + '"/><path d="M12 7q1-3 3.5-3.5M16.5 12q3-1 3.5-3.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.5" stroke-linecap="round"/>',
     gear: '<path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12.7 4.8 10.2l2.3-1.6.6-2.7 2.7.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="' + ICO_PINK + '"/>',
+    map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" fill="#fff" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 14q2.5-4 5-1.5t5.5-3.5" fill="none" stroke="' + ICO_PINK + '" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.2"/><circle cx="17.5" cy="8.6" r="1.7" fill="' + ICO_PINK + '"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
     medal1: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_PINK + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="sans-serif">1</text>',
     medal2: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_GREY + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="#d4d4d8" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + ICO_INK + '" font-family="sans-serif">2</text>',
@@ -316,15 +319,24 @@
     const info = runInfo();
     const labels = t("streak.week");
     const saved = stats.saved || [];
+    const days = stats.days || [];
+    const STAR = '<svg class="pc-star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.4 5.1l5.6.6l-4.2 3.8l1.2 5.5L10 14l-5 2.8l1.2-5.5L2 7.5l5.6-.6z" fill="#ff4f8b" stroke="#161618" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     let cal = '<div class="paws">';
+    let run = 0, walkedCount = 0;
     for (let i = 27; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const ds = dateStr(d);
-      const on = (stats.days || []).indexOf(ds) >= 0;
+      const on = days.indexOf(ds) >= 0;
       const sv = on && saved.indexOf(ds) >= 0;
+      run = on ? run + 1 : 0;
+      if (on) walkedCount++;
+      // a little date in the corner; the 1st of a month shows the month too
+      const dl = d.getDate() === 1 || i === 27 ? (d.getMonth() + 1) + "/" + d.getDate() : String(d.getDate());
+      const star = on && MILESTONES.indexOf(run) >= 0 && run > 1 ? STAR : "";
+      const inner = i === 0 && on ? mascot("happy", 30) : sv ? ico("bone") : on ? ico("paw") : i === 0 ? '<span class="pc-q">?</span>' : '<span class="pc-dot"></span>';
       cal += '<div class="paw-cell' + (on ? (sv ? " saved" : " on") : "") + (i === 0 ? " today" : "") + '" title="' + esc(ds) + '">' +
-        (sv ? ico("bone") : on ? ico("paw") : i === 0 ? "?" : "") + "</div>";
+        '<span class="pc-d">' + esc(dl) + "</span>" + inner + star + "</div>";
     }
     cal += "</div>";
     let head = "";
@@ -333,6 +345,11 @@
       d.setDate(d.getDate() - i);
       head += "<small>" + esc(labels[d.getDay()]) + "</small>";
     }
+    const calBox = '<div class="walk-cal">' +
+      '<div class="cal-title"><span class="cal-name">' + ico("paw") + esc(t("streak.log")) + '</span><span class="cal-count">' + esc(t("streak.logCount", { n: walkedCount })) + "</span></div>" +
+      '<div class="paw-head">' + head + "</div>" + cal +
+      '<div class="cal-legend"><span><i class="lg on">' + ico("paw") + "</i>" + esc(t("streak.lgWalk")) + '</span><span><i class="lg saved">' + ico("bone") + "</i>" + esc(t("streak.lgTreat")) + '</span><span><i class="lg star">' + STAR + "</i>" + esc(t("streak.lgRank")) + "</span></div>" +
+      '<div class="cal-grass" aria-hidden="true"></div></div>';
     return '<div class="walk' + (compact ? " compact" : "") + (done ? " walked" : "") + '">' +
       '<div class="walk-top">' + mascot(done ? "happy" : n ? "think" : "calm", compact ? 54 : 64) +
       '<div class="walk-main"><div class="walk-num"><b>' + n + "</b><span>" + esc(t("streak.unit", { n })) + "</span></div>" +
@@ -342,7 +359,7 @@
         '<div class="muted small">' + esc(t("streak.next", { d: next - n, rank: rankName(r + 1) })) + "</div></div>" : "") +
       '<div class="walk-foot"><span class="treats" title="' + esc(t("streak.treatHelp")) + '">' + esc(t("streak.treats")) + " " +
       (info.treats && n ? ico("bone").repeat(info.treats) : '<span class="muted">—</span>') + '</span><span class="muted small">' + esc(t("streak.best", { n: stats.best || 0 })) + "</span></div>" +
-      (compact ? "" : '<div class="paw-head">' + head + "</div>" + cal + '<div class="muted small walk-help">' + esc(t("streak.treatHelp")) + "</div>") +
+      (compact ? "" : calBox + '<div class="muted small walk-help">' + esc(t("streak.treatHelp")) + "</div>") +
       "</div>";
   }
 
@@ -369,6 +386,27 @@
     en: {
       "nav.add": "Add word",
       "nav.ranking": "Ranking",
+      "nav.map": "Walk map",
+      "map.title": "Walk map",
+      "map.intro": "Walk with Kuromame from stop to stop. Each stop has 10 words; meet them all to clear it.",
+      "map.areas": ["Home street", "Neighbourhood park", "Riverside path", "Shopping street", "Shrine steps", "Cherry blossom avenue", "Seaside promenade", "Hilltop lookout", "Bamboo grove", "Mountain trail", "Summer festival", "Rice fields"],
+      "map.stop": "Stop {n}",
+      "map.start": "Start!",
+      "map.continue": "Keep going!",
+      "map.atStop": "Stop {n} of {total} · {area}",
+      "map.allDone": "You've walked the whole map!",
+      "map.open": "Map",
+      "map.metUnit": "words met",
+      "map.ofTotal": "of {n}",
+      "map.metLabel": "words met",
+      "map.wellLabel": "know well",
+      "map.stopsLabel": "stops cleared",
+      "map.pct": "{p}% of {n} words met",
+      "map.goStop": "Walk to stop {n}",
+      "map.back": "← Map",
+      "map.cleared": "Stop {n} cleared!",
+      "map.nextStop": "On to stop {n}",
+      "map.metNow": "You've met {n} words so far.",
       "nav.settings": "Settings",
       "nav.home": "Home",
       footer: "Your words and progress are saved on this device. Turn on sync in Settings to share them with your other devices.",
@@ -400,6 +438,11 @@
       "streak.zero": "Study today to start a streak!",
       "streak.best": "Best: {n} days",
       "streak.week": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+      "streak.log": "Walk log",
+      "streak.logCount": "{n} walks in 4 weeks",
+      "streak.lgWalk": "walked",
+      "streak.lgTreat": "saved by a treat",
+      "streak.lgRank": "new rank",
       "streak.up": "Walk streak: {n} days!",
       "streak.unit": "day streak with Kuromame",
       "streak.doneToday": "Today's walk: done! See you tomorrow.",
@@ -550,6 +593,27 @@
     ja: {
       "nav.add": "単語を追加",
       "nav.ranking": "ランキング",
+      "nav.map": "おさんぽマップ",
+      "map.title": "おさんぽマップ",
+      "map.intro": "クロマメと一緒に、ひとつずつ進もう。1つのスポットに10語。全部に出会えばクリア！",
+      "map.areas": ["おうちの前の道", "近所の公園", "川沿いの道", "商店街", "神社の石段", "桜並木", "海辺の遊歩道", "丘の上の展望台", "竹林", "山道", "夏祭りの夜道", "田んぼのあぜ道"],
+      "map.stop": "スポット{n}",
+      "map.start": "スタート！",
+      "map.continue": "つづきから！",
+      "map.atStop": "スポット{n}／{total}・{area}",
+      "map.allDone": "マップを全部歩ききったよ！",
+      "map.open": "マップ",
+      "map.metUnit": "語に出会った",
+      "map.ofTotal": "全{n}語",
+      "map.metLabel": "出会った言葉",
+      "map.wellLabel": "よく覚えた",
+      "map.stopsLabel": "クリアしたスポット",
+      "map.pct": "全{n}語のうち{p}%に出会いました",
+      "map.goStop": "スポット{n}へ歩こう",
+      "map.back": "← マップ",
+      "map.cleared": "スポット{n}クリア！",
+      "map.nextStop": "スポット{n}へ",
+      "map.metNow": "これまでに{n}語に出会いました。",
       "nav.settings": "設定",
       "nav.home": "ホーム",
       footer: "単語と学習記録はこの端末に保存されます。設定の「同期」をオンにすると、ほかの端末と共有できます。",
@@ -581,6 +645,11 @@
       "streak.zero": "今日学習して連続記録をスタート！",
       "streak.best": "最高記録：{n}日",
       "streak.week": ["日", "月", "火", "水", "木", "金", "土"],
+      "streak.log": "おさんぽ日記",
+      "streak.logCount": "4週間で{n}回",
+      "streak.lgWalk": "おさんぽした",
+      "streak.lgTreat": "おやつで守った",
+      "streak.lgRank": "ランクアップ",
       "streak.up": "{n}日連続でお散歩！",
       "streak.unit": "日連続 クロマメとお散歩",
       "streak.doneToday": "今日のお散歩、完了！また明日ね。",
@@ -740,99 +809,93 @@
   // ---------- Mascot: Kuromame (クロマメ) ----------
   // The app's main character, a black shiba drawn from a photo of Yosuke's dog.
   // mood: calm | happy | oops | think
-  function mascot(mood, size) {
-    size = size || 56;
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", IRIS = "#3b2219", TONGUE = "#ff8aa1", EAR = "#d9a8b2";
+  // Kuromame's face, drawn from Yosuke's photo: black shiba with cream ear insides,
+  // tan edge around the white cheeks and muzzle, tan eyebrow spots, beige harness.
+  // Eyes stay small and calm (Yosuke's choice).
+  function mascotFace(mood) {
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", IRIS = "#3b2219", TONGUE = "#ff8aa1",
+      CREAM = "#efdcbf", TAN = "#d9ad7c", BEIGE = "#dcc7a1";
     const eye = (x, y, up) =>
       '<ellipse cx="' + x + '" cy="' + (y + 0.5) + '" rx="4.2" ry="4.6" fill="' + IRIS + '"/>' +
       '<circle cx="' + (x + 1.4) + '" cy="' + (y - (up ? 1.8 : 1.1)) + '" r="1.3" fill="#fff"/>';
     const eyes = {
       calm: eye(36, 54) + eye(64, 54),
       think: eye(36, 53, true) + eye(64, 53, true),
-      happy: '<path d="M29.5 56q6.5-8.5 13 0M57.5 56q6.5-8.5 13 0" fill="none" stroke="' + WHITE + '" stroke-width="7" stroke-linecap="round"/>' +
-        '<path d="M29.5 56q6.5-8.5 13 0M57.5 56q6.5-8.5 13 0" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>',
-      oops: '<path d="M30 50l9 4.5l-9 4.5M70 50l-9 4.5l9 4.5" fill="none" stroke="' + WHITE + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path d="M30 50l9 4.5l-9 4.5M70 50l-9 4.5l9 4.5" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      happy: '<path d="M29.5 56q6.5-8 13 0M57.5 56q6.5-8 13 0" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>',
+      oops: '<path d="M31 50.5l8 4l-8 4M69 50.5l-8 4l8 4" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
     }[mood] || "";
     const mouth = {
-      calm: '<path d="M43.5 70q3.2 3.6 6.5 0.4q3.3 3.2 6.5-0.4" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path d="M47.6 72.4q2.4 5.6 4.8 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
-      happy: '<path d="M41 69.5q9 12 18 0z" fill="#4a1f2a" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-        '<path d="M45 73q0 13 5 13t5-13q-5 2.4-10 0z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M50 75.5v6" stroke="#e0607a" stroke-width="1.4" stroke-linecap="round"/>',
+      calm: '<path d="M44 70.5q3 3.2 6 0.3q3 2.9 6-0.3" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M47.8 72.6q2.2 5 4.4 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="1.7" stroke-linejoin="round"/>',
+      happy: '<path d="M41.5 70q8.5 11 17 0z" fill="#4a1f2a" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M45.5 73q0 11 4.5 11t4.5-11q-4.5 2.2-9 0z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M50 75.5v5" stroke="#e0607a" stroke-width="1.4" stroke-linecap="round"/>',
       oops: '<path d="M43 73q2.3-2.6 4.6 0t4.7 0t4.7 0" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M82 33q-5 7.5 0 9.5q5-2 0-9.5z" fill="#9ad8ff" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
-      think: '<ellipse cx="50" cy="73" rx="2.8" ry="3.2" fill="#4a1f2a" stroke="' + INK + '" stroke-width="1.8"/>',
+        '<path d="M83 34q-5 7.5 0 9.5q5-2 0-9.5z" fill="#9ad8ff" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
+      think: '<ellipse cx="50" cy="73" rx="2.6" ry="3" fill="#4a1f2a" stroke="' + INK + '" stroke-width="1.8"/>',
     }[mood] || "";
-    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Kuromame">' +
-      // ears: soft, rounded tips
-      '<path d="M20 46C13 33 12 18 17 9.5c1.6-2.6 4.4-3 6.6-1.4C30 13 37 20 42 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
-      '<path d="M80 46C87 33 88 18 83 9.5c-1.6-2.6-4.4-3-6.6-1.4C70 13 63 20 58 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
-      '<path d="M23.5 36c-3.5-7-4-14-2-19c4 2.8 9 7.5 12.5 12z" fill="' + EAR + '"/>' +
-      '<path d="M76.5 36c3.5-7 4-14 2-19c-4 2.8-9 7.5-12.5 12z" fill="' + EAR + '"/>' +
-      // collar with a little tag
-      '<path d="M24 84q26 13 52 0l1.5 7.5q-27.5 14.5-55 0z" fill="#ff4f8b" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
-      '<path d="M24.5 88.2q25.5 12.6 52.5 0" fill="none" stroke="' + INK + '" stroke-width="2"/>' +
+    return (
+      // ears: upright shiba triangles with soft tips and cream fluff inside
+      '<path d="M19 45C15 32 15 19 19 10.5c1.3-2.6 4-3.2 6.2-1.6C31 13 37 20 42 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M81 45C85 32 85 19 81 10.5c-1.3-2.6-4-3.2-6.2-1.6C69 13 63 20 58 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M23 37c-2-7-2-14 0-19c4 2.6 8.5 7 12 11.5z" fill="' + CREAM + '"/>' +
+      '<path d="M77 37c2-7 2-14 0-19c-4 2.6-8.5 7-12 11.5z" fill="' + CREAM + '"/>' +
+      // beige harness strap with a silver ring for the leash
+      '<path d="M25 83q25 12 50 0l1.2 7q-26.2 13.5-52.4 0z" fill="' + BEIGE + '" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
       // head: wide and round
       '<path d="M50 22c24 0 41 14 41 35c0 19-18 30-41 30S9 76 9 57c0-21 17-35 41-35z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
-      '<circle cx="50" cy="95" r="4.2" fill="#ffd1e1" stroke="' + INK + '" stroke-width="2"/>' +
-      // white cheeks and muzzle (urajiro), puffy
-      '<path d="M13 63c0-9 10-12 19-7.5c6-3.6 12-4.2 18-3c6-1.2 12-.6 18 3c9-4.5 19-1.5 19 7.5c0 14-15 23-37 23S13 77 13 63z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-      // eyebrow dots
-      '<ellipse cx="35" cy="42.5" rx="4.4" ry="3.4" fill="' + WHITE + '"/><ellipse cx="65" cy="42.5" rx="4.4" ry="3.4" fill="' + WHITE + '"/>' +
-      // blush
-      '<ellipse cx="25" cy="67" rx="6" ry="3.6" fill="#ff9fb3" opacity=".8"/><ellipse cx="75" cy="67" rx="6" ry="3.6" fill="#ff9fb3" opacity=".8"/>' +
+      '<circle cx="50" cy="94.5" r="3.8" fill="none" stroke="#b9b9c0" stroke-width="2.4"/>' +
+      // tan edge, then the white cheeks and muzzle (urajiro)
+      '<path d="M12.3 62.8c0-9.3 10.5-12.6 19.7-7.9c5.9-3.6 12.2-4.2 18-3.1c5.8-1.1 12.1-.5 18 3.1c9.2-4.7 19.7-1.4 19.7 7.9c0 14.2-15.3 23.3-37.7 23.3S12.3 77 12.3 62.8z" fill="' + TAN + '"/>' +
+      '<path d="M14 63c0-8.6 10-11.6 18.6-7.2c5.8-3.4 11.6-4 17.4-2.9c5.8-1.1 11.6-.5 17.4 2.9c8.6-4.4 18.6-1.4 18.6 7.2c0 13.4-14.6 22-36 22S14 76.4 14 63z" fill="' + WHITE + '"/>' +
+      // a little grey around the nose, like his greying muzzle
+      '<ellipse cx="50" cy="66" rx="9" ry="6.5" fill="#ebe8e3"/>' +
+      // tan eyebrow spots
+      '<ellipse cx="35" cy="43" rx="4.2" ry="3.2" fill="' + TAN + '"/><ellipse cx="65" cy="43" rx="4.2" ry="3.2" fill="' + TAN + '"/>' +
+      // soft blush
+      '<ellipse cx="26" cy="68" rx="5" ry="3" fill="#ffb3c3" opacity=".7"/><ellipse cx="74" cy="68" rx="5" ry="3" fill="#ffb3c3" opacity=".7"/>' +
       eyes +
       // nose
-      '<path d="M45 62.5q5-3.4 10 0q-.6 4.6-5 5.6q-4.4-1-5-5.6z" fill="' + INK + '"/><ellipse cx="48.2" cy="62.6" rx="1.7" ry=".9" fill="#77777f"/>' +
-      '<path d="M50 68v1.6" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>' +
-      mouth + "</svg>";
+      '<path d="M44.5 62q5.5-3.6 11 0q-.6 5-5.5 6.2q-4.9-1.2-5.5-6.2z" fill="' + INK + '"/><ellipse cx="47.9" cy="62.2" rx="1.8" ry=".9" fill="#77777f"/>' +
+      '<path d="M50 68.2v1.6" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>' +
+      mouth
+    );
+  }
+  function mascot(mood, size) {
+    size = size || 56;
+    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Kuromame">' +
+      mascotFace(mood) + "</svg>";
   }
 
-  // Kuromame from the side, for walking (drawn from Yosuke's photo): small black body,
-  // straight tail pointing up, tan legs with white paws, beige harness, slack leash.
-  // Legs, tail and leash move with CSS while .walking is set.
+  // Kuromame walking (drawn from Yosuke's photo): a small, round black body on short legs,
+  // tan legs with white paws, short straight tail pointing up, beige harness, slack leash,
+  // and his happy face turned towards you. Legs, tail and leash move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#26262b", INK = "#161618", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#ff4f8b";
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#ff4f8b";
     const leg = (x, cls) =>
-      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 60px">' +
-      '<path d="M' + x + ' 58h7v20q0 4-3.5 4t-3.5-4z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="1.8"/>' +
-      '<path d="M' + (x + 0.9) + ' 70h5.2v8q0 3-2.6 3t-2.6-3z" fill="' + TAN + '"/>' +
-      '<ellipse cx="' + (x + 3.5) + '" cy="81.4" rx="3.6" ry="2" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.4"/></g>';
+      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 66px">' +
+      '<path d="M' + x + ' 64h7.4v12q0 4.6-3.7 4.6t-3.7-4.6z" fill="' + TAN + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<path d="M' + (x - 0.6) + ' 78.6q0-2.6 4.3-2.6t4.3 2.6q0 2.6-4.3 2.6t-4.3-2.6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
     return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
-      // slack leash from the harness ring up to your hand, with a little wiggle
-      '<path class="leash" d="M63 41 C 54 30, 66 22, 59 10 S 56 -8, 62 -22" fill="none" stroke="' + PINK + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      // slack leash from the harness ring up to your hand
+      '<path class="leash" d="M57 47 C 49 36, 58 26, 52 14 S 48 -4, 54 -22" fill="none" stroke="' + PINK + '" stroke-width="2.4" stroke-linecap="round"/>' +
       '<g class="w-body">' +
-      leg(34, "la") + leg(44, "lb") +
-      // straight tail pointing to the sky
-      '<g class="tail" style="transform-origin:33px 46px">' +
-      '<path d="M33 47 C 31 37, 30 27, 31 15" fill="none" stroke="' + INK + '" stroke-width="8.5" stroke-linecap="round"/>' +
-      '<path d="M33 47 C 31 37, 30 27, 31 15" fill="none" stroke="' + FUR + '" stroke-width="5.2" stroke-linecap="round"/>' +
-      '<path d="M35 44 C 33.6 36, 33 28, 33.5 19" fill="none" stroke="' + TAN + '" stroke-width="1.8" stroke-linecap="round"/></g>' +
-      // small body
-      '<ellipse cx="52" cy="52" rx="22" ry="12.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
-      '<path d="M60 61q8 2 13-5q1 6-4 8q-5 1.5-9-3z" fill="' + WHITE + '"/>' +
-      leg(58, "lb") + leg(67, "la") +
-      // beige harness: chest strap + neck strap
-      '<path d="M61 41q4 10 1.5 22" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
-      '<path d="M61 41q4 10 1.5 22" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
-      '<path d="M69 37q4 8 9 9" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
-      '<path d="M69 37q4 8 9 9" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
-      '<circle cx="63" cy="41" r="2.2" fill="#c0c0c6" stroke="' + INK + '" stroke-width="1.3"/>' +
-      // head (chibi: a bit big for the body)
-      '<g class="w-head" style="transform-origin:80px 30px"><g transform="translate(81 27) scale(.86) translate(-91 -27)">' +
-      '<path d="M78 18 L80 2 Q82 -1 85 2 L92 13z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M81 13 L82 5 L88 12z" fill="#d9a8b2"/>' +
-      '<path d="M93 13 L101 3 Q104 1 105 5 L104 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M97 12 L102 6 L102 15z" fill="#d9a8b2"/>' +
-      '<circle cx="91" cy="27" r="17" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/>' +
-      '<path d="M88 33c4-5 14-6 20-3c5 2 5 9 0 11c-7 3-17 2-21-2c-1-2-1-4 1-6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-      '<ellipse cx="109" cy="31" rx="3.4" ry="2.8" fill="' + INK + '"/>' +
-      '<path d="M100 40q1 8 5 7q3-1 1-8z" fill="#ff8aa1" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<ellipse cx="96" cy="20" rx="3" ry="2.2" fill="' + WHITE + '"/>' +
-      '<path d="M93 27q3.5-4.5 7 0" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<ellipse cx="94" cy="36" rx="4" ry="2.4" fill="#ff9fb3" opacity=".8"/>' +
-      "</g></g></g></svg>";
+      leg(34, "la") + leg(46, "lb") +
+      // short, fluffy tail pointing straight up
+      '<g class="tail" style="transform-origin:34px 54px">' +
+      '<path d="M30.5 54 C 29 48, 29 44, 30.5 39 Q 33.8 34.5 37 39 C 38.2 44, 38 49, 37.5 54z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M35.5 52 C 35.8 48, 35.8 44, 35 41" fill="none" stroke="' + TAN + '" stroke-width="2" stroke-linecap="round"/></g>' +
+      // small round body
+      '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
+      '<path d="M57 68.5c6 0 12-2 14-7c1 5-3 8.5-9 9c-2 0-4-.6-5-2z" fill="' + WHITE + '"/>' +
+      leg(55, "lb") + leg(65, "la") +
+      // beige harness strap round the chest
+      '<path d="M58 46q4 11 3 23" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
+      '<path d="M58 46q4 11 3 23" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
+      '<circle cx="57" cy="47" r="2.2" fill="#c0c0c6" stroke="' + INK + '" stroke-width="1.3"/>' +
+      // head: the same happy face as everywhere else, a bit big for the body (chibi)
+      '<g class="w-head"><g transform="translate(57 9) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
+      "</g></svg>";
   }
   // Logo: a pink paw in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
   // next to a clean lowercase wordmark.
@@ -922,6 +985,8 @@
     });
     document.getElementById("brand-mascot").innerHTML = logoMark(34);
     document.getElementById("nav-rank").innerHTML = ico("trophy");
+    const navMap = document.getElementById("nav-map");
+    if (navMap) navMap.innerHTML = ico("map");
     document.getElementById("nav-gear").innerHTML = ico("gear");
     renderStreakBadge();
   }
@@ -1157,6 +1222,77 @@
     return list.sort((a, b) => b.score - a.score || b.p.forgot - a.p.forgot);
   }
 
+  // ---------- Walk map: a road map through the starter words ----------
+  // The starter decks of one language are cut into stops of 10 words, taking a
+  // stop from each deck in turn so the walk mixes categories. Every 5 stops is a
+  // new area of Kuromame's walk. A stop is cleared once you've met all its words.
+  const STOP_SIZE = 10;
+  const AREA_SIZE = 5;
+  function mapStops(lang) {
+    lang = lang || settings.mode;
+    const starterIds = (window.STARTER_DECKS || []).map((d) => d.id);
+    const ds = decks.filter((d) => d.lang === lang && starterIds.indexOf(d.id) >= 0 && d.cards.length);
+    const chunks = ds.map((d) => {
+      const out = [];
+      for (let i = 0; i < d.cards.length; i += STOP_SIZE) out.push({ deck: d, cards: d.cards.slice(i, i + STOP_SIZE) });
+      return out;
+    });
+    const stops = [];
+    for (let i = 0; chunks.some((c) => i < c.length); i++) chunks.forEach((c) => { if (i < c.length) stops.push(c[i]); });
+    stops.forEach((st, i) => {
+      st.n = i + 1;
+      st.met = st.cards.filter((c) => progress[pkey(st.deck.id, c.id)]).length;
+      st.done = st.met === st.cards.length;
+      const cats = {};
+      st.cards.forEach((c) => { const k = catOf(c, lang); cats[k] = (cats[k] || 0) + 1; });
+      st.cat = Object.keys(cats).sort((a, b) => cats[b] - cats[a])[0] || "daily";
+    });
+    const cur = stops.findIndex((st) => !st.done);
+    stops.forEach((st, i) => (st.state = st.done ? "done" : i === cur ? "current" : "locked"));
+    return stops;
+  }
+  // How many words you've met (seen at least once) and know well, in one language.
+  function wordsMet(lang) {
+    lang = lang || settings.mode;
+    let met = 0, well = 0, total = 0;
+    decks.forEach((d) => {
+      if (d.lang !== lang) return;
+      d.cards.forEach((c) => {
+        total++;
+        const p = progress[pkey(d.id, c.id)];
+        if (p) met++;
+        if (p && p.interval >= 21) well++;
+      });
+    });
+    return { met, well, total };
+  }
+  const areaName = (i) => {
+    const names = t("map.areas");
+    return names[i % names.length] + (i >= names.length ? " " + (Math.floor(i / names.length) + 1) : "");
+  };
+  const stopOf = (target) => {
+    const m = /^stop-(\d+)$/.exec(target);
+    return m ? mapStops()[+m[1] - 1] || null : null;
+  };
+  function mapSummary() {
+    const stops = mapStops();
+    const cur = stops.find((st) => st.state === "current");
+    const w = wordsMet();
+    const pct = w.total ? Math.round((w.met / w.total) * 100) : 0;
+    return { stops, cur, w, pct };
+  }
+  // The small card on the home screen
+  function mapCard() {
+    const { stops, cur, w, pct } = mapSummary();
+    if (!stops.length) return "";
+    return '<a class="map-card" href="#/map">' +
+      '<div class="map-card-top"><span class="map-card-ico">' + ico("map") + '</span><div class="map-card-text"><b>' + esc(t("map.title")) + "</b>" +
+      '<span class="muted small">' + esc(cur ? t("map.atStop", { n: cur.n, total: stops.length, area: areaName(Math.floor((cur.n - 1) / AREA_SIZE)) }) : t("map.allDone")) + "</span></div>" +
+      '<span class="map-card-go">' + esc(t("map.open")) + " →</span></div>" +
+      '<div class="met-row"><span class="met-num"><b>' + w.met + "</b> " + esc(t("map.metUnit")) + '</span><span class="muted small">' + esc(t("map.ofTotal", { n: w.total })) + "</span></div>" +
+      '<div class="met-bar"><div style="width:' + pct + '%"></div></div></a>';
+  }
+
   // ---------- Study session ----------
   // One session per mode is saved (which words are left, how many done),
   // so you can switch language, leave, or even close the page and resume.
@@ -1209,9 +1345,15 @@
   function buildSession(target, kind) {
     const now = Date.now();
     const all = target === "all";
-    const list = all ? modeDecks() : target === "tough" ? [] : [findDeck(target)].filter(Boolean);
+    const stop = stopOf(target);
+    const list = all ? modeDecks() : target === "tough" || stop ? [] : [findDeck(target)].filter(Boolean);
     let queue = [];
-    if (target === "tough") {
+    if (stop) {
+      // A map stop: practice = all its words; otherwise the words you haven't met yet, then any that are due
+      const items = stop.cards.map((c) => ({ deck: stop.deck, card: c, key: pkey(stop.deck.id, c.id) }));
+      if (kind === "practice") queue = shuffle(items);
+      else queue = items.filter((x) => !progress[x.key]).concat(shuffle(items.filter((x) => progress[x.key] && progress[x.key].due <= now)));
+    } else if (target === "tough") {
       queue = shuffle(struggleList().slice(0, 20).map((x) => ({ deck: x.deck, card: x.card, key: pkey(x.deck.id, x.card.id) })));
     } else if (kind === "practice") {
       list.forEach((d) => d.cards.forEach((c) => {
@@ -1277,7 +1419,9 @@
   }
 
   function renderStudy(target, kind) {
-    if (target !== "all" && target !== "tough") {
+    const isStop = /^stop-\d+$/.test(target);
+    if (isStop && !stopOf(target)) return renderNotFound();
+    if (target !== "all" && target !== "tough" && !isStop) {
       const d = findDeck(target);
       if (!d) return renderNotFound();
       if (d.lang !== settings.mode) {
@@ -1294,7 +1438,7 @@
     const s = session;
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
     const bar =
-      '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
+      '<div class="study-top"><a class="btn" href="' + (isStop ? "#/map" : "#/") + '">' + esc(isStop ? t("map.back") : t("study.back")) + "</a>" +
       '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
       '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(58) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
@@ -1305,6 +1449,14 @@
           '<div class="done panel">' + mascot("calm", 96) + "<h2>" + esc(t("study.nothing")) + '</h2><p class="muted">' + esc(t("study.nothingHint")) + "</p>" +
           (target !== "tough" ? '<a class="btn btn-primary" href="#/practice/' + encodeURIComponent(target) + '">' + esc(t("study.practice")) + "</a>" : "") +
           "</div>";
+      } else if (isStop) {
+        const st = stopOf(target);
+        const next = mapStops()[st.n];
+        app.innerHTML = bar +
+          '<div class="done panel stop-done">' + walker(120) + "<h2>" + esc(st.done ? t("map.cleared", { n: st.n }) : t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
+          '<p class="met-line">' + esc(t("map.metNow", { n: wordsMet().met })) + "</p>" +
+          '<div class="row center"><a class="btn" href="#/map">' + esc(t("map.back")) + "</a>" +
+          (st.done && next ? '<a class="btn btn-primary" href="#/study/stop-' + next.n + '">' + esc(t("map.nextStop", { n: next.n })) + " →</a>" : "") + "</div></div>";
       } else {
         app.innerHTML = bar +
           '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
@@ -1485,6 +1637,7 @@
       (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
+    html += mapCard();
     html += '<section class="walk-wrap">' + walkCard(false) + "</section>";
     html += '<div class="quick row"><a class="btn btn-add" href="#/add">' + ico("plus") + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">' + ico("trophy") + esc(t("nav.ranking")) + "</a>" +
       (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + ico("book") + esc(t("ipa.open")) + "</a>" : "") + "</div>";
@@ -1720,6 +1873,74 @@
       saveTomb();
       location.hash = "#/";
     });
+  }
+
+  // ---------- Walk map page ----------
+  function renderMap() {
+    session = null;
+    const { stops, cur, w, pct } = mapSummary();
+    const STEP = 104, BANNER = 64, TOP = 30;
+    const xs = (i) => 50 + 27 * Math.sin((i * Math.PI) / 2.5);
+    let y = TOP;
+    const pts = [];
+    let nodes = "";
+    stops.forEach((st, i) => {
+      if (i % AREA_SIZE === 0) {
+        const a = i / AREA_SIZE;
+        const areaStops = stops.slice(i, i + AREA_SIZE);
+        const cleared = areaStops.every((x) => x.done);
+        nodes += '<div class="area-banner' + (cleared ? " cleared" : "") + '" style="top:' + y + 'px"><span class="area-num">' + (a + 1) + "</span>" +
+          '<span class="area-name">' + esc(areaName(a)) + "</span>" + (cleared ? '<span class="area-flag">' + ico("check") + "</span>" : "") + "</div>";
+        y += BANNER;
+      }
+      const x = xs(i);
+      pts.push([x, y + 32]);
+      const href = st.state === "locked" ? "" : st.state === "current" ? "#/study/stop-" + st.n : "#/practice/stop-" + st.n;
+      const tag = href ? "a" : "div";
+      const inner = st.state === "done" ? ico(CAT_ICON[st.cat] || "paw") + '<span class="stop-tick">' + ico("check") + "</span>"
+        : st.state === "current" ? ico(CAT_ICON[st.cat] || "paw") : ico("lock");
+      const side = x > 50 ? "left" : "right";
+      nodes += '<' + tag + (href ? ' href="' + href + '"' : "") + ' class="stop s-' + st.state + '" style="top:' + y + "px;left:" + x + '%"' +
+        ' title="' + esc(t("map.stop", { n: st.n }) + " · " + catLabel(st.cat)) + '">' +
+        '<span class="stop-node">' + inner + "</span>" +
+        (st.state === "current" ? "" : '<span class="stop-label ' + side + '"><b>' + esc(t("map.stop", { n: st.n })) + "</b><small>" + esc(catLabel(st.cat)) + " · " + st.met + "/" + st.cards.length + "</small></span>") +
+        (st.state === "current" ? '<span class="stop-here ' + side + '"><span class="stop-bubble"><span><b>' + esc(t("map.stop", { n: st.n })) + "</b> " + esc(st.met ? t("map.continue") : t("map.start")) + "</span>" +
+          "<small>" + esc(catLabel(st.cat)) + " · " + st.met + "/" + st.cards.length + "</small></span>" + walker(64) + "</span>" : "") +
+        "</" + tag + ">";
+      y += STEP;
+    });
+    const H = y + 40;
+    let path = "", donePath = "";
+    const lastDone = stops.reduce((acc, st, i) => (st.done ? i : acc), -1);
+    pts.forEach((p, i) => {
+      if (!i) { path = "M" + p[0] + " " + p[1]; donePath = path; return; }
+      const q = pts[i - 1], my = (q[1] + p[1]) / 2;
+      const seg = " C" + q[0] + " " + my + " " + p[0] + " " + my + " " + p[0] + " " + p[1];
+      path += seg;
+      if (i <= lastDone + 1 && stops[i - 1].done) donePath += seg;
+    });
+    // little flowers and tufts of grass along the walk
+    let deco = "";
+    for (let i = 0; i < stops.length; i++) {
+      const x = xs(i) > 50 ? 93 : 7; // the side away from the stop's label
+      deco += '<span class="map-deco ' + (i % 3 === 0 ? "flower" : i % 3 === 1 ? "tuft" : "bone") + '" style="top:' + (pts[i][1] + 10) + "px;left:" + x + '%">' +
+        (i % 3 === 2 ? ico("bone") : "") + "</span>";
+    }
+    app.innerHTML =
+      '<div class="map-head panel">' +
+      '<div class="map-head-top">' + mascot(cur ? "happy" : "happy", 64) + '<div><h1>' + esc(t("map.title")) + '</h1><div class="muted small">' + esc(t("map.intro")) + "</div></div></div>" +
+      '<div class="met-stats"><div class="met-big"><b>' + w.met + "</b><span>" + esc(t("map.metLabel")) + '</span></div><div class="met-big"><b>' + w.well + "</b><span>" + esc(t("map.wellLabel")) + '</span></div><div class="met-big"><b>' + stops.filter((x) => x.done).length + "/" + stops.length + "</b><span>" + esc(t("map.stopsLabel")) + "</span></div></div>" +
+      '<div class="met-bar"><div style="width:' + pct + '%"></div></div><div class="muted small center">' + esc(t("map.pct", { p: pct, n: w.total })) + "</div>" +
+      (cur ? '<div class="row center"><a class="btn btn-primary btn-big" href="#/study/stop-' + cur.n + '">' + esc(t("map.goStop", { n: cur.n })) + " →</a></div>" : "") +
+      "</div>" +
+      '<div class="map" style="height:' + H + 'px">' +
+      '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + path + '" fill="none" stroke="#e2dccf" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + path + '" fill="none" stroke="#c9c0ae" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      (donePath.indexOf("C") > 0 ? '<path d="' + donePath + '" fill="none" stroke="#ff4f8b" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : "") +
+      "</svg>" + deco + nodes + "</div>";
+    const here = app.querySelector(".stop.s-current");
+    if (here && here.scrollIntoView) setTimeout(() => here.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
   }
 
   // ---------- Ranking ----------
@@ -2199,6 +2420,7 @@
     else if (h === "#/ipa") renderIpa("");
     else if ((m = h.match(/^#\/ipa\/(.+)$/))) renderIpa(decodeURIComponent(m[1]));
     else if (h === "#/ranking") renderRanking();
+    else if (h === "#/map") renderMap();
     else if (h === "#/settings") renderSettings();
     else renderHome();
     document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
