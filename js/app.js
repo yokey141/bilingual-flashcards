@@ -847,7 +847,7 @@
       '<path d="M81 45C85 32 85 19 81 10.5c-1.3-2.6-4-3.2-6.2-1.6C69 13 63 20 58 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
       '<path d="M23 37c-2-7-2-14 0-19c4 2.6 8.5 7 12 11.5z" fill="' + CREAM + '"/>' +
       '<path d="M77 37c2-7 2-14 0-19c-4 2.6-8.5 7-12 11.5z" fill="' + CREAM + '"/>' +
-      // beige harness strap with a silver ring for the leash
+      // beige harness strap with a silver ring
       '<path d="M25 83q25 12 50 0l1.2 7q-26.2 13.5-52.4 0z" fill="' + BEIGE + '" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
       // head: wide and round
       '<path d="M50 22c24 0 41 14 41 35c0 19-18 30-41 30S9 76 9 57c0-21 17-35 41-35z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -875,8 +875,8 @@
   }
 
   // Kuromame walking (drawn from Yosuke's photo): a small, round black body on short legs,
-  // tan legs with white paws, short straight tail pointing up, beige harness, slack leash,
-  // and his happy face turned towards you. Legs, tail and leash move with CSS while .walking is set.
+  // tan legs with white paws, short straight tail pointing up, beige harness (no leash: Yosuke's call),
+  // and his happy face turned towards you. Legs and tail move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
     const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#f2729c";
@@ -885,8 +885,6 @@
       '<path d="M' + x + ' 64h7.4v12q0 4.6-3.7 4.6t-3.7-4.6z" fill="' + TAN + '" stroke="' + INK + '" stroke-width="1.8"/>' +
       '<path d="M' + (x - 0.6) + ' 78.6q0-2.6 4.3-2.6t4.3 2.6q0 2.6-4.3 2.6t-4.3-2.6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
     return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
-      // slack leash from the harness ring up to your hand
-      '<path class="leash" d="M57 47 C 49 36, 58 26, 52 14 S 48 -4, 54 -22" fill="none" stroke="' + PINK + '" stroke-width="2.4" stroke-linecap="round"/>' +
       '<g class="w-body">' +
       leg(34, "la") + leg(46, "lb") +
       // short, fluffy tail pointing straight up
