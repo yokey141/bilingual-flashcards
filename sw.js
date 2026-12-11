@@ -1,6 +1,6 @@
 // Service worker: lets the app open and work offline once it has been
 // visited. Bump VERSION whenever app files change so phones pick up updates.
-const VERSION = "mamemorise-v15";
+const VERSION = "mamemorise-v16";
 const SHELL = [
   "./",
   "index.html",
@@ -28,7 +28,8 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's own HTTP cache, so a new version never stores old files.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -51,7 +52,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(VERSION).then((cache) =>
       cache.match(req, { ignoreSearch: sameOrigin }).then((hit) => {
-        const fresh = fetch(req)
+        const fresh = (sameOrigin ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req))
           .then((res) => {
             if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone());
             return res;
