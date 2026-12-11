@@ -949,11 +949,9 @@
       '<path d="M35.5 52 C 35.8 48, 35.8 44, 35 41" fill="none" stroke="' + TAN + '" stroke-width="2" stroke-linecap="round"/></g>' +
       // small round body
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
-      // neck: joins the head to the body so he reads as one dog
-      '<path d="M55 49c1-6 6-10 13-11l9 5c2 6 0 13-4 17c-6 2-13 0-18-4z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<path d="M57 68.5c6 0 12-2 14-7c1 5-3 8.5-9 9c-2 0-4-.6-5-2z" fill="' + WHITE + '"/>' +
-      // head: the same happy face as everywhere else, a bit big for the body (chibi), no harness
-      '<g class="w-head"><g transform="translate(55 12) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
+      // head: the same happy face, sitting low on the body (no separate neck), chibi size, no harness
+      '<g class="w-head"><g transform="translate(51 19) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
   // Logo: a grey paw outlined in brown, in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
