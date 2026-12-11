@@ -81,6 +81,7 @@
     idioms: '<path d="M4 6.5q0-2 2-2h12q2 0 2 2v7q0 2-2 2h-7l-4.5 3.8v-3.8H6q-2 0-2-2z" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8.5q-1 1 0 2.5M8.5 8.5h1.3v1.6H8.6M13 8.5q-1 1 0 2.5M13 8.5h1.3v1.6h-1.2" fill="none" stroke="' + ICO_PINK + '" stroke-width="1.6" stroke-linecap="round"/>',
     house: '<path d="M4 11L12 4l8 7" fill="none" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19v-4.5q2-1.6 4 0V19" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.5"/>',
     party: '<path d="M4 20l4.5-12 7.5 7.5z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12.5l4.5 4.5" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="5" r="1.3" fill="' + ICO_INK + '"/><circle cx="20" cy="9" r="1.3" fill="' + ICO_PINK + '"/><path d="M12 7q1-3 3.5-3.5M16.5 12q3-1 3.5-3.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.5" stroke-linecap="round"/>',
+    user: '<circle cx="12" cy="8.5" r="4" fill="' + ICO_GREY + '" stroke="' + ICO_INK + '" stroke-width="1.8"/><path d="M4.5 20.5q0-6.5 7.5-6.5t7.5 6.5z" fill="' + ICO_GREY + '" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
     gear: '<path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12.7 4.8 10.2l2.3-1.6.6-2.7 2.7.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="' + ICO_PINK + '"/>',
     map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" fill="#fff" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 14q2.5-4 5-1.5t5.5-3.5" fill="none" stroke="' + ICO_PINK + '" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.2"/><circle cx="17.5" cy="8.6" r="1.7" fill="' + ICO_PINK + '"/>',
     lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -415,7 +416,7 @@
       "map.metNow": "You've met {n} words so far.",
       "nav.settings": "Settings",
       "nav.home": "Home",
-      footer: "Your words and progress are saved on this device. Turn on sync in Settings to share them with your other devices.",
+      footer: "Your words and progress are saved on this device. Log in to an account to share them with your other devices.",
       "home.hello": "Kuromame: Ready to keep your English sharp? Woof!",
       "home.todayCount": "{n} words to review today",
       "home.nothing": "All caught up! Nice work.",
@@ -563,8 +564,37 @@
       "cel.areaSub": "A whole area of the walk, cleared. Kuromame is very proud.",
       "settings.on": "On",
       "settings.off": "Off",
+      "acct.title": "Account",
+      "acct.navOut": "Log in",
+      "acct.intro": "Log in with the same username and password on your laptop and phone, and your words, progress, streak and photocards stay the same on both.",
+      "acct.login": "Log in",
+      "acct.signup": "Create account",
+      "acct.name": "Username",
+      "acct.nameHelp": "3 to 20 letters, numbers, dots, dashes or underscores. You can use an email address instead.",
+      "acct.password": "Password",
+      "acct.password2": "Password again",
+      "acct.pwHelp": "At least 6 characters. Write it down somewhere safe: a username account can't reset a forgotten password.",
+      "acct.loginGo": "Log in",
+      "acct.signupGo": "Create account",
+      "acct.wait": "One moment…",
+      "acct.welcome": "Welcome, {n}! Your progress is saved to your account.",
+      "acct.welcomeBack": "Welcome back, {n}!",
+      "acct.loggedInAs": "Logged in as",
+      "acct.loggedHelp": "Your words and progress sync to your account by themselves whenever you open the app or study.",
+      "acct.logout": "Log out on this device",
+      "acct.confirmOut": "Log out on this device? Your words stay here, and your account keeps its copy.",
+      "acct.expired": "Please log in again to keep syncing.",
+      "acct.err.name": "Usernames are 3 to 20 letters, numbers, dots, dashes or underscores.",
+      "acct.err.weak": "Passwords need at least 6 characters.",
+      "acct.err.match": "The two passwords don't match.",
+      "acct.err.taken": "That username is already taken. Try another one, or log in.",
+      "acct.err.wrong": "Wrong username or password.",
+      "acct.err.tooMany": "Too many tries. Please wait a few minutes and try again.",
+      "acct.err.disabled": "This account has been switched off.",
+      "acct.err.setup": "Accounts aren't switched on for this app yet.",
+      "acct.err.network": "Couldn't connect. Check your internet and try again.",
       "sync.title": "Sync between devices",
-      "sync.notReady": "Automatic sync isn't switched on for this copy of the app yet. You can still move your data with Backup below.",
+      "sync.notReady": "Accounts aren't switched on for this copy of the app yet. You can still move your data with Backup in Settings.",
       "sync.intro": "Use the same code on your laptop and iPhone, and your words, progress and streak stay the same on both, automatically.",
       "sync.create": "Create a sync code",
       "sync.enterLabel": "Already made a code on your other device? Enter it here:",
@@ -649,7 +679,7 @@
       "map.metNow": "これまでに{n}語に出会いました。",
       "nav.settings": "設定",
       "nav.home": "ホーム",
-      footer: "単語と学習記録はこの端末に保存されます。設定の「同期」をオンにすると、ほかの端末と共有できます。",
+      footer: "単語と学習記録はこの端末に保存されます。アカウントにログインすると、ほかの端末と共有できます。",
       "home.hello": "クロマメ「今日も日本語をみがこうワン！」",
       "home.todayCount": "今日の復習：{n} 語",
       "home.nothing": "全部終わりました。おつかれさま！",
@@ -797,8 +827,37 @@
       "cel.areaSub": "エリアをまるごと歩ききったよ。クロマメも大よろこび！",
       "settings.on": "オン",
       "settings.off": "オフ",
+      "acct.title": "アカウント",
+      "acct.navOut": "ログイン",
+      "acct.intro": "パソコンとスマホで同じユーザー名とパスワードでログインすると、単語・学習記録・連続記録・フォトカードが両方で同じになります。",
+      "acct.login": "ログイン",
+      "acct.signup": "アカウント作成",
+      "acct.name": "ユーザー名",
+      "acct.nameHelp": "半角英数字・ドット・ハイフン・アンダースコアで3〜20文字。メールアドレスも使えます。",
+      "acct.password": "パスワード",
+      "acct.password2": "パスワード（確認）",
+      "acct.pwHelp": "6文字以上。ユーザー名のアカウントはパスワードを再設定できないので、安全な場所にメモしておいてください。",
+      "acct.loginGo": "ログイン",
+      "acct.signupGo": "アカウントを作る",
+      "acct.wait": "少々お待ちください…",
+      "acct.welcome": "ようこそ、{n}さん！学習記録をアカウントに保存しました。",
+      "acct.welcomeBack": "おかえりなさい、{n}さん！",
+      "acct.loggedInAs": "ログイン中",
+      "acct.loggedHelp": "アプリを開いたときや学習したときに、単語と学習記録が自動でアカウントに同期されます。",
+      "acct.logout": "この端末からログアウト",
+      "acct.confirmOut": "この端末からログアウトしますか？単語はこの端末に残り、アカウントのデータもそのままです。",
+      "acct.expired": "同期を続けるには、もう一度ログインしてください。",
+      "acct.err.name": "ユーザー名は半角英数字・ドット・ハイフン・アンダースコアで3〜20文字です。",
+      "acct.err.weak": "パスワードは6文字以上にしてください。",
+      "acct.err.match": "2つのパスワードが一致しません。",
+      "acct.err.taken": "そのユーザー名はすでに使われています。別の名前にするか、ログインしてください。",
+      "acct.err.wrong": "ユーザー名またはパスワードが違います。",
+      "acct.err.tooMany": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
+      "acct.err.disabled": "このアカウントは停止されています。",
+      "acct.err.setup": "このアプリではまだアカウント機能が有効になっていません。",
+      "acct.err.network": "接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
       "sync.title": "端末間の同期",
-      "sync.notReady": "このアプリではまだ自動同期が有効になっていません。下の「バックアップ」でデータを移すことはできます。",
+      "sync.notReady": "このアプリではまだアカウント機能が有効になっていません。設定の「バックアップ」でデータを移すことはできます。",
       "sync.intro": "パソコンとiPhoneで同じコードを使うと、単語・学習記録・連続記録が自動で同じになります。",
       "sync.create": "同期コードを作る",
       "sync.enterLabel": "別の端末でコードを作った場合は、ここに入力：",
@@ -2133,6 +2192,7 @@
       link("#/ranking", "trophy", t("nav.ranking")) +
       link("#/add", "plus", t("nav.add")) +
       (settings.mode === "en" ? link("#/ipa", "speaker", t("ipa.open")) : "") +
+      link("#/account", "user", syncState && syncState.user ? syncState.user.name : t("acct.navOut")) +
       link("#/settings", "gear", t("nav.settings")) + "</div>";
     document.getElementById("dr-close").addEventListener("click", () => setDrawer(false));
   }
@@ -2336,7 +2396,7 @@
       '<div class="setting"><div class="title">' + esc(t("settings.autoSpeak")) + "</div>" + seg("autoSpeak", [["true", t("settings.on")], ["false", t("settings.off")]], settings.autoSpeak) + "</div>" +
       '<div class="setting"><div class="title">' + esc(t("settings.sound")) + "</div>" + seg("sound", [["true", t("settings.on")], ["false", t("settings.off")]], settings.sound !== false) + "</div>" +
       "</div>" +
-      "<h2>" + esc(t("sync.title")) + '</h2><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>" +
+      "<h2>" + esc(t("acct.title")) + '</h2><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>" +
       "<h2>" + esc(t("install.title")) + '</h2><div class="panel"><p style="margin:0">' + esc(isStandalone() ? t("install.done") : t("install.steps")) + "</p></div>" +
       "<h2>" + esc(t("settings.backup")) + '</h2><div class="panel"><p class="help" style="margin-top:0">' + esc(t("settings.backupHelp")) + "</p>" +
       '<div class="row"><button id="s-export" type="button">' + esc(t("settings.export")) + '</button><button id="s-import" type="button">' + esc(t("settings.import")) + "</button></div>" +
@@ -2347,6 +2407,7 @@
         const b = e.target.closest("button");
         if (!b) return;
         const name = el.dataset.seg;
+        if (name === "authTab") return; // the account panel handles its own tabs
         let val = b.dataset.val;
         if (val === "true" || val === "false") val = val === "true";
         if (name === "mode") return setMode(val);
@@ -2416,7 +2477,7 @@
       LANGS.forEach(dropSession);
       tomb = {};
       saveTomb();
-      syncState = { code: null, last: 0 }; // erasing only this device: unlink it so the old data doesn't sync back
+      syncState = { user: null, last: 0 }; // erasing only this device: log it out so the old data doesn't sync back
       save(KEY.sync, syncState);
       save(KEY.stats, stats);
       saveDecks();
@@ -2426,15 +2487,18 @@
     });
   }
 
-  // ---------- Sync between devices (see js/sync.js) ----------
-  let syncState = load(KEY.sync, { code: null, last: 0 });
+  // ---------- Accounts and sync between devices (see js/sync.js) ----------
+  // syncState.user = { uid, name, idToken, refresh, exp } while logged in.
+  let syncState = load(KEY.sync, { user: null, last: 0 });
+  if (!syncState.user) syncState = { user: null, last: 0 }; // older copies kept a sync code here
   let syncBusy = false;
   let syncAgain = false;
   let syncTimer = null;
   let syncApplying = false;
   let syncStatus = ""; // "", "syncing", "error"
+  let authTab = "login"; // "login" | "signup"
   syncReady = true;
-  const canSync = () => !!(window.Sync && window.Sync.configured() && syncState.code && window.fetch);
+  const canSync = () => !!(window.Sync && window.Sync.configured() && syncState.user && window.fetch);
   function isStandalone() {
     return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   }
@@ -2455,6 +2519,11 @@
     const when = new Date(syncState.last).toLocaleString(settings.mode === "ja" ? "ja-JP" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     return t("sync.last", { t: when });
   }
+  function logOutHere() {
+    syncState = { user: null, last: 0 };
+    save(KEY.sync, syncState);
+    refreshAccountUi();
+  }
   function syncNow() {
     clearTimeout(syncTimer);
     if (!canSync()) return Promise.resolve(false);
@@ -2464,15 +2533,21 @@
     }
     syncBusy = true;
     setSyncStatus("syncing");
-    const code = syncState.code;
     const local = { decks, progress, stats, tomb };
     const localJson = JSON.stringify(local);
-    return window.Sync.pull(code)
+    let user = syncState.user;
+    return window.Sync.fresh(user)
+      .then((u) => {
+        if (!syncState.user || syncState.user.uid !== u.uid) throw new Error("logged out");
+        user = syncState.user = u;
+        save(KEY.sync, syncState);
+        return window.Sync.pull(user);
+      })
       .then((remote) => {
         const merged = remote ? window.Sync.merge(local, remote) : local;
         const mergedJson = JSON.stringify(merged);
         if (mergedJson !== localJson) applySynced(merged);
-        if (!remote || mergedJson !== JSON.stringify(remote)) return window.Sync.push(code, merged);
+        if (!remote || mergedJson !== JSON.stringify(remote)) return window.Sync.push(user, merged);
       })
       .then(() => {
         syncState.last = Date.now();
@@ -2480,8 +2555,11 @@
         setSyncStatus("");
         return true;
       })
-      .catch(() => {
-        setSyncStatus("error");
+      .catch((e) => {
+        if (e && e.kind === "expired") {
+          logOutHere();
+          toast(t("acct.expired"));
+        } else setSyncStatus("error");
         return false;
       })
       .finally(() => {
@@ -2512,63 +2590,89 @@
 
   function syncPanelHtml() {
     if (!window.Sync || !window.Sync.configured()) return '<p class="help" style="margin:0">' + esc(t("sync.notReady")) + "</p>";
-    if (!syncState.code) {
-      return '<p style="margin-top:0">' + esc(t("sync.intro")) + "</p>" +
-        '<button type="button" class="btn-primary" id="sync-create">' + esc(t("sync.create")) + "</button>" +
-        '<label for="sync-code">' + esc(t("sync.enterLabel")) + '</label><div class="row"><input type="text" id="sync-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="max-width:240px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em">' +
-        '<button type="button" id="sync-link">' + esc(t("sync.link")) + "</button></div>";
+    const u = syncState.user;
+    if (!u) {
+      const signup = authTab === "signup";
+      return '<p style="margin-top:0">' + esc(t("acct.intro")) + "</p>" +
+        seg("authTab", [["login", t("acct.login")], ["signup", t("acct.signup")]], authTab) +
+        '<form id="acct-form" class="acct-form" novalidate>' +
+        '<label for="acct-name">' + esc(t("acct.name")) + '</label><input type="text" id="acct-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60">' +
+        (signup ? '<p class="help">' + esc(t("acct.nameHelp")) + "</p>" : "") +
+        '<label for="acct-pw">' + esc(t("acct.password")) + '</label><input type="password" id="acct-pw" autocomplete="' + (signup ? "new-password" : "current-password") + '" maxlength="100">' +
+        (signup ? '<label for="acct-pw2">' + esc(t("acct.password2")) + '</label><input type="password" id="acct-pw2" autocomplete="new-password" maxlength="100"><p class="help">' + esc(t("acct.pwHelp")) + "</p>" : "") +
+        '<p class="acct-err" id="acct-err" role="alert"></p>' +
+        '<button type="submit" class="btn-primary" id="acct-go">' + esc(signup ? t("acct.signupGo") : t("acct.loginGo")) + "</button></form>";
     }
-    return '<div class="muted small">' + esc(t("sync.yourCode")) + '</div><div class="row"><span class="sync-code">' + esc(syncState.code) + '</span><button type="button" id="sync-copy">' + esc(t("sync.copy")) + "</button></div>" +
-      '<p class="help">' + esc(t("sync.codeHelp")) + "</p>" +
+    return '<div class="acct-who">' + mascot("happy", 44) + "<div><div class=\"muted small\">" + esc(t("acct.loggedInAs")) + '</div><div class="acct-name">' + esc(u.name) + "</div></div></div>" +
+      '<p class="help">' + esc(t("acct.loggedHelp")) + "</p>" +
       '<div class="row"><button type="button" class="btn-primary" id="sync-now">' + esc(t("sync.now")) + '</button><span class="muted small" id="sync-status">' + esc(syncStatusText()) + "</span></div>" +
-      '<div class="row" style="margin-top:14px"><button type="button" class="btn-danger" id="sync-stop">' + esc(t("sync.stop")) + "</button></div>";
+      '<div class="row" style="margin-top:14px"><button type="button" class="btn-danger" id="acct-out">' + esc(t("acct.logout")) + "</button></div>";
+  }
+  function refreshAccountUi() {
+    const panel = document.getElementById("sync-panel");
+    if (panel) {
+      panel.innerHTML = syncPanelHtml();
+      wireSyncPanel();
+    }
+    buildDrawer();
   }
   function wireSyncPanel() {
     const $ = (id) => document.getElementById(id);
-    const refresh = () => {
-      const panel = $("sync-panel");
-      if (panel) {
-        panel.innerHTML = syncPanelHtml();
-        wireSyncPanel();
-      }
-    };
-    const start = (code) => {
-      syncState = { code, last: 0 };
-      save(KEY.sync, syncState);
-      refresh();
-      toast(t("sync.linked"));
-      syncNow().then((ok) => {
-        if (ok) toast(t("sync.done"));
-        refresh();
-      });
-    };
-    if ($("sync-create")) $("sync-create").addEventListener("click", () => start(window.Sync.newCode()));
-    if ($("sync-link")) {
-      const go = () => {
-        const code = window.Sync.normalizeCode($("sync-code").value);
-        if (!code) return toast(t("sync.bad"));
-        start(code);
+    const panel = $("sync-panel");
+    if (!panel) return;
+    const tabs = panel.querySelector('[data-seg="authTab"]');
+    if (tabs) tabs.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.dataset.val === authTab) return;
+      authTab = b.dataset.val;
+      refreshAccountUi();
+      $("acct-name").focus();
+    });
+    if ($("acct-form")) $("acct-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = (key) => {
+        $("acct-err").textContent = key ? t("acct.err." + key) : "";
       };
-      $("sync-link").addEventListener("click", go);
-      $("sync-code").addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.isComposing) go();
-      });
-    }
-    if ($("sync-copy")) $("sync-copy").addEventListener("click", () => {
-      try {
-        navigator.clipboard.writeText(syncState.code).then(() => toast(t("sync.copied")), () => {});
-      } catch (e) {}
+      const signup = authTab === "signup";
+      const name = window.Sync.cleanName($("acct-name").value);
+      const pw = $("acct-pw").value;
+      if (!name) return err("name");
+      if (pw.length < 6) return err("weak");
+      if (signup && pw !== $("acct-pw2").value) return err("match");
+      err("");
+      const btn = $("acct-go");
+      btn.disabled = true;
+      btn.textContent = t("acct.wait");
+      (signup ? window.Sync.signUp(name, pw) : window.Sync.logIn(name, pw))
+        .then((user) => {
+          syncState = { user, last: 0 };
+          save(KEY.sync, syncState);
+          refreshAccountUi();
+          toast(t(signup ? "acct.welcome" : "acct.welcomeBack", { n: user.name }));
+          return syncNow().then((ok) => {
+            if (ok) toast(t("sync.done"));
+            refreshAccountUi();
+          });
+        })
+        .catch((e2) => {
+          btn.disabled = false;
+          btn.textContent = signup ? t("acct.signupGo") : t("acct.loginGo");
+          err((e2 && e2.kind) || "network");
+        });
     });
     if ($("sync-now")) $("sync-now").addEventListener("click", () => syncNow().then((ok) => ok && toast(t("sync.done"))));
-    if ($("sync-stop")) $("sync-stop").addEventListener("click", async () => {
-      if (!(await ask(t("sync.confirmStop")))) return;
-      syncState = { code: null, last: 0 };
-      save(KEY.sync, syncState);
-      refresh();
+    if ($("acct-out")) $("acct-out").addEventListener("click", async () => {
+      if (!(await ask(t("acct.confirmOut")))) return;
+      logOutHere();
     });
   }
+  function renderAccount() {
+    session = null;
+    app.innerHTML = "<h1>" + esc(t("acct.title")) + '</h1><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>";
+    wireSyncPanel();
+  }
   document.addEventListener("visibilitychange", () => {
-    if (canSync()) syncNow();
+    if (canSync() && document.visibilityState === "visible") syncNow();
   });
   window.addEventListener("online", () => canSync() && syncNow());
 
@@ -2787,6 +2891,7 @@
       return location.replace("#/review");
     }
     else if (h === "#/settings") renderSettings();
+    else if (h === "#/account") renderAccount();
     else renderHome();
     document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
     buildDrawer();

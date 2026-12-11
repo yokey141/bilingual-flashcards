@@ -18,7 +18,7 @@ Flashcards for Japanese–English bilinguals who want to **keep both languages s
 - **100-word templates** for each language to try the app with.
 - Furigana with `漢字[かんじ]`, 🔊 audio, decks you can share as `.csv`, and backup/restore in Settings.
 - **Works offline** and installs on iPhone like an app.
-- **Sync between laptop and iPhone** with a sync code (optional, see below).
+- **Accounts:** log in with a username and password to sync between laptop and phone (optional, see below).
 - **No account needed:** everything is saved on your device.
 
 ## Try it on your computer
@@ -39,25 +39,26 @@ Download the files and double-click `index.html`. (Offline mode and sync only wo
 
 On a laptop, Chrome and Edge show an install icon in the address bar; in Safari on a Mac use **File → Add to Dock**. You can also just bookmark the link.
 
-> Note: on iPhone, the home-screen app keeps its own storage, separate from Safari. Turn on sync inside the installed app.
+> Note: on iPhone, the home-screen app keeps its own storage, separate from Safari. Log in inside the installed app.
 
-## Turn on sync between devices (optional)
+## Turn on accounts (log in to sync between devices)
 
-Each device saves your words and progress on its own. Sync keeps them the same on every device that uses the same **sync code**. It stores one small document per code in a free Google Firebase database.
+Each device saves your words and progress on its own. With an account, people log in with a **username and password** (or an email address) on their laptop and phone, and their words, progress, streak and photocards stay the same on both. Accounts and data are stored in a free Google Firebase project. Each person can only read and write their own data.
 
 **One-time setup (about 10 minutes):**
 
 1. Go to [console.firebase.google.com](https://console.firebase.google.com), sign in with a Google account and click **Create a project** (any name, e.g. `mamemorise`; you can turn Google Analytics off).
-2. In the left menu open **Build → Firestore Database → Create database**. Pick a location near you (e.g. `asia-northeast1` Tokyo or `nam5` US) and start in **production mode**.
-3. Open the **Rules** tab, replace everything with the rules below and click **Publish**:
+2. In the left menu open **Build → Authentication → Get started**. On the **Sign-in method** tab choose **Email/Password**, switch on the first **Enable** toggle (leave "Email link" off) and click **Save**.
+3. Open **Build → Firestore Database → Create database**. Pick a location near you (e.g. `europe-west2` London or `asia-northeast1` Tokyo) and start in **production mode**.
+4. Open the Firestore **Rules** tab, replace everything with the rules below and click **Publish**:
 
    ```
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
-       match /sync/{code} {
-         allow get: if code.size() == 14;
-         allow create, update: if code.size() == 14
+       match /users/{uid} {
+         allow get: if request.auth != null && request.auth.uid == uid;
+         allow create, update: if request.auth != null && request.auth.uid == uid
            && request.resource.data.keys().hasOnly(['data', 'updated'])
            && request.resource.data.data is string
            && request.resource.data.data.size() < 900000;
@@ -66,12 +67,12 @@ Each device saves your words and progress on its own. Sync keeps them the same o
    }
    ```
 
-4. Click the gear ⚙ → **Project settings**. Under **Your apps** click the web icon **</>**, give it a nickname and click **Register app**. You'll see a `firebaseConfig` block.
-5. Copy `projectId` and `apiKey` into `js/sync-config.js`. These two values are not secret; the rules above decide what can be read and written.
+5. Click the gear ⚙ → **Project settings**. Under **Your apps** click the web icon **</>**, give it a nickname and click **Register app**. You'll see a `firebaseConfig` block.
+6. Copy `projectId` and `apiKey` into `js/sync-config.js`. These two values are not secret: they only name the project, and the login plus the rules above decide who can read and write what.
 
-**Linking your devices:** open **Settings → Sync between devices** on one device and tap **Create a sync code**. On the other device, type the same code and tap **Link**. From then on, they sync by themselves whenever you open the app or study.
+**Using it:** open the side bar → **Log in** (or **Settings → Account**). Tap **Create account** once, then log in with the same username and password on every other device. From then on they sync by themselves whenever you open the app or study. Whatever was already on a device is merged into the account the first time you log in there.
 
-Anyone who knows your sync code can see your flashcards, so keep it to yourself. Codes can't be listed or guessed (12 random characters).
+Usernames are 3 to 20 letters, numbers, dots, dashes or underscores. A forgotten password can't be reset for a username account, so keep it safe. (The Firebase console under **Authentication → Users** lists accounts and can delete one.)
 
 ## Deck file format (CSV)
 
@@ -95,5 +96,5 @@ ubiquitous,adj.,Found everywhere.,Smartphones are ubiquitous.,,daily
 | `js/equivalents.js` | The other-language equivalent of every starter word |
 | `js/kuromame-words.js` | Kuromame example sentences for the "Word for you" start screen |
 | `js/ipa.js` | The pronunciation-symbol guide |
-| `js/sync.js`, `js/sync-config.js` | Sync between devices |
+| `js/sync.js`, `js/sync-config.js` | Accounts and sync between devices |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and the home-screen app (bump `VERSION` in `sw.js` after changing files) |
