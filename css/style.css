@@ -706,11 +706,68 @@ body.drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
 .cel-bit.paw { color: var(--green); }
 .cel-bit.dot { width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--brown); }
 @keyframes celburst { 0% { opacity: 1; transform: translate(0,0) rotate(0) scale(.4); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); } }
-.cel-rank .cel-card, .cel-area .cel-card { box-shadow: 6px 6px 0 var(--brown); }
-.cel-treat .cel-ticket { background: var(--pink-soft); }
+.cel-k-rank .cel-card, .cel-k-area .cel-card { box-shadow: 6px 6px 0 var(--brown); }
+.cel-k-treat .cel-ticket { background: var(--pink-soft); }
 @media (prefers-reduced-motion: reduce) {
   .cel-paw, .cel-bit { display: none; }
   .cel-imprint { animation: none; opacity: .9; transform: rotate(-18deg); }
   .cel-kuro, .cel-card, .celebrate .cel-stage { animation: none; }
 }
 .cel-bit { left: auto; top: auto; right: 58px; bottom: 40px; }
+
+/* ---------- Photocards (K-pop style mini photos of Kuromame) ---------- */
+.pcard { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: #fff; border: 5px solid #fff; box-shadow: 0 0 0 2px var(--ink), 3px 4px 0 2px var(--ink); }
+.pcard img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; }
+.pcard-shine { position: absolute; inset: 0; pointer-events: none; border-radius: 7px;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 45%, rgba(190,255,236,.25) 52%, rgba(255,214,231,.25) 58%, transparent 70%);
+  background-size: 250% 100%; background-position: 120% 0; mix-blend-mode: screen; animation: pshine 3.2s ease-in-out infinite; }
+@keyframes pshine { 0%, 40% { background-position: 120% 0; } 100% { background-position: -60% 0; } }
+.pcard-no { position: absolute; left: 8px; top: 8px; font-size: 0.68rem; font-weight: 700; color: #fff; background: rgba(22,22,24,.55); border-radius: 999px; padding: 1px 7px; letter-spacing: .03em; }
+.pcard-sign { position: absolute; right: 8px; bottom: 6px; font-weight: 700; font-style: italic; font-size: 0.95rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); transform: rotate(-6deg); display: inline-flex; align-items: center; gap: 2px; }
+.pcard-sign i .ico { width: 14px; height: 14px; }
+.pcard.big { width: min(300px, 78vw); }
+.pcard.big .pcard-sign { font-size: 1.3rem; }
+.pcard.back { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #ececef 0 8px, #e3e3e7 8px 16px); }
+.pcard.back .ico-lock { position: absolute; bottom: 10px; width: 18px; height: 18px; color: #b9b9c0; }
+.pback-logo { opacity: .55; }
+.pback-no { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+.cards-head-top { display: flex; align-items: center; gap: 12px; }
+.cards-head-top h1 { margin: 0 0 2px; }
+.cards-head .met-bar { background: #ececef; border: 2px solid var(--ink); height: 14px; margin: 12px 0 6px; }
+.cards-count { text-align: center; font-weight: 700; }
+.cards-count b { font-size: 1.5rem; color: var(--green); }
+.cards-all { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-weight: 700; color: var(--brown); }
+.cards-all .ico { width: 22px; height: 22px; }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; margin: 14px 0 24px; }
+@media (min-width: 700px) { .pgrid { grid-template-columns: repeat(5, 1fr); } }
+.pslot { padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; cursor: pointer; transition: transform .15s; }
+.pslot:nth-child(3n+1) { transform: rotate(-1.5deg); }
+.pslot:nth-child(3n) { transform: rotate(1.5deg); }
+.pslot:hover, .pslot:active { transform: translateY(-3px) rotate(0); box-shadow: none; }
+.pslot.locked { cursor: default; }
+.pview { z-index: 101; }
+.pview-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: celpop .35s cubic-bezier(.3,1.6,.5,1); }
+.pview .pcard.big { animation: ptilt 4s ease-in-out infinite; }
+@keyframes ptilt { 0%, 100% { transform: perspective(700px) rotateY(-8deg) rotateX(2deg); } 50% { transform: perspective(700px) rotateY(8deg) rotateX(-2deg); } }
+/* reveal: the card flips from its back to the photo */
+.cel-pstage { height: 300px; display: grid; place-items: center; }
+.pflip { width: 180px; perspective: 900px; }
+.pflip-in { position: relative; transform-style: preserve-3d; animation: pflip .9s cubic-bezier(.4,1.4,.5,1) .35s both; }
+.pflip-in > .pcard { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pflip-in > .pcard:not(.back) { position: absolute; inset: 0; transform: rotateY(180deg); }
+@keyframes pflip { 0% { transform: rotateY(0) scale(.8); } 60% { transform: rotateY(200deg) scale(1.05); } 100% { transform: rotateY(180deg) scale(1); } }
+.cel-pstage .cel-bit { right: auto; bottom: auto; left: 50%; top: 50%; animation-delay: .8s; }
+.cel-card .cel-pstage + h2 { margin-top: 10px; }
+.cel-k-allcards .cel-card { box-shadow: 6px 6px 0 var(--brown); }
+.cel-k-allcards .pflip { width: 200px; }
+/* link on the map page */
+.cards-link { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 14px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 3px 3px 0 var(--brown); color: var(--ink); text-decoration: none; }
+.cards-link-fan { position: relative; width: 74px; height: 54px; flex: none; }
+.cards-link-fan > * { position: absolute; top: 2px; width: 34px; height: 50px; border-radius: 5px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); object-fit: cover; background: #ececef; display: grid; place-items: center; }
+.cards-link-fan > :nth-child(1) { left: 0; transform: rotate(-12deg); }
+.cards-link-fan > :nth-child(2) { left: 20px; transform: rotate(-2deg); }
+.cards-link-fan > :nth-child(3) { left: 40px; transform: rotate(9deg); }
+.cards-link-text { display: flex; flex-direction: column; flex: 1; }
+.cards-link-text small { color: var(--brown); font-weight: 700; }
+.cards-link .go { color: var(--green); font-size: 1.2rem; }
+@media (prefers-reduced-motion: reduce) { .pcard-shine, .pview .pcard.big { animation: none; } .pflip-in { animation: none; transform: rotateY(180deg); } }

@@ -16,6 +16,7 @@
     sessions: "bf.v2.sessions",
     tomb: "bf.v2.tomb",
     sync: "bf.v2.sync",
+    cards: "bf.v2.cards",
   };
   const DAY = 24 * 60 * 60 * 1000;
   const LANGS = ["ja", "en"];
@@ -538,6 +539,16 @@
       "settings.readingOnFront": "Japanese mode: show the reading before flipping",
       "settings.autoSpeak": "Read words aloud automatically",
       "settings.sound": "Button sounds",
+      "cards.title": "Photocards",
+      "cards.intro": "Collect Kuromame's photocards as you walk the map: every stop and every area you clear unlocks the next one.",
+      "cards.collected": "collected",
+      "cards.how": "Next card: clear your next stop on the walk map.",
+      "cards.new": "New photocard: No.{n}!",
+      "cards.manyNew": "{n} new photocards!",
+      "cards.sub": "{n} of {total} collected. Find them all in Photocards.",
+      "cards.allTitle": "You collected them all!",
+      "cards.allSub": "All {total} Kuromame photocards are yours. Kuromame is your biggest fan.",
+      "cards.close": "Close",
       "cel.ok": "Woof!",
       "cel.dayBadge": "Today's walk",
       "cel.dayBig": "Day {n}",
@@ -762,6 +773,16 @@
       "settings.readingOnFront": "日本語モード：めくる前に読み方を表示",
       "settings.autoSpeak": "自動で読み上げる",
       "settings.sound": "ボタンの効果音",
+      "cards.title": "フォトカード",
+      "cards.intro": "おさんぽマップを進んでクロマメのフォトカードを集めよう。スポットやエリアをクリアするたびに1枚もらえるよ。",
+      "cards.collected": "枚コレクト",
+      "cards.how": "次のカード：マップの次のスポットをクリアしよう。",
+      "cards.new": "新しいフォトカード No.{n}！",
+      "cards.manyNew": "フォトカードが{n}枚！",
+      "cards.sub": "{total}枚中{n}枚コレクト。フォトカードのページで見られるよ。",
+      "cards.allTitle": "全部コレクトしたよ！",
+      "cards.allSub": "クロマメのフォトカード{total}枚、コンプリート！クロマメもあなたの大ファンです。",
+      "cards.close": "閉じる",
       "cel.ok": "ワン！",
       "cel.dayBadge": "今日のおさんぽ",
       "cel.dayBig": "{n}日目",
@@ -933,16 +954,16 @@
       '<g class="w-head"><g transform="translate(55 12) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
-  // Logo: a pink paw in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
+  // Logo: a grey paw outlined in brown, in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
   // next to a clean lowercase wordmark.
   function logoMark(size) {
     return '<svg class="logo-mark" width="' + size + '" height="' + size + '" viewBox="0 0 40 40" aria-hidden="true">' +
       '<circle cx="20" cy="20" r="19" fill="#161618"/>' +
-      '<path d="M20 19.5c4.6 0 8.2 3.6 8.2 7.2c0 2.9-2.3 4.3-4.6 4.3c-1.5 0-2.4-.8-3.6-.8s-2.1.8-3.6.8c-2.3 0-4.6-1.4-4.6-4.3c0-3.6 3.6-7.2 8.2-7.2z" fill="#f2729c"/>' +
-      '<ellipse cx="11.3" cy="16.6" rx="2.5" ry="3.2" transform="rotate(-24 11.3 16.6)" fill="#f2729c"/>' +
-      '<ellipse cx="16.4" cy="11.6" rx="2.5" ry="3.4" transform="rotate(-8 16.4 11.6)" fill="#f2729c"/>' +
-      '<ellipse cx="23.6" cy="11.6" rx="2.5" ry="3.4" transform="rotate(8 23.6 11.6)" fill="#f2729c"/>' +
-      '<ellipse cx="28.7" cy="16.6" rx="2.5" ry="3.2" transform="rotate(24 28.7 16.6)" fill="#f2729c"/>' +
+      '<path d="M20 19.5c4.6 0 8.2 3.6 8.2 7.2c0 2.9-2.3 4.3-4.6 4.3c-1.5 0-2.4-.8-3.6-.8s-2.1.8-3.6.8c-2.3 0-4.6-1.4-4.6-4.3c0-3.6 3.6-7.2 8.2-7.2z" fill="#9b9ba3" stroke="#8b5e3c" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="11.3" cy="16.6" rx="2.5" ry="3.2" transform="rotate(-24 11.3 16.6)" fill="#9b9ba3" stroke="#8b5e3c" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="16.4" cy="11.6" rx="2.5" ry="3.4" transform="rotate(-8 16.4 11.6)" fill="#9b9ba3" stroke="#8b5e3c" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="23.6" cy="11.6" rx="2.5" ry="3.4" transform="rotate(8 23.6 11.6)" fill="#9b9ba3" stroke="#8b5e3c" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="28.7" cy="16.6" rx="2.5" ry="3.2" transform="rotate(24 28.7 16.6)" fill="#9b9ba3" stroke="#8b5e3c" stroke-width="1.5" stroke-linejoin="round"/>' +
       "</svg>";
   }
   const wordmark = () => '<span class="wordmark" aria-label="mamemorise"><span class="wm-mame">mame</span><span class="wm-rest">morise</span></span>';
@@ -1060,7 +1081,7 @@
     const c = celQueue.shift();
     if (!c) return;
     const el = document.createElement("div");
-    el.className = "celebrate cel-" + (c.kind || "day");
+    el.className = "celebrate cel-k-" + (c.kind || "day");
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", c.title);
     let bits = "";
@@ -1069,20 +1090,26 @@
       bits += '<span class="cel-bit ' + (i % 3 === 0 ? "bone" : i % 3 === 1 ? "paw" : "dot") + '" style="--dx:' + Math.round(Math.cos(a) * 150) + "px;--dy:" + Math.round(Math.sin(a) * 120 - 20) + "px;--r:" + (i * 47) % 360 + 'deg">' +
         (i % 3 === 0 ? ico("bone") : i % 3 === 1 ? ico("paw") : "") + "</span>";
     }
+    const stage = c.card
+      ? '<div class="cel-stage cel-pstage"><div class="pflip"><div class="pflip-in"><div class="pcard back"><span class="pback-logo">' + logoMark(40) + "</span></div>" +
+        photocard(c.card) + "</div></div>" + bits + "</div>"
+      : null;
     el.innerHTML =
       '<div class="cel-card">' +
-      '<div class="cel-stage">' +
+      (stage || '<div class="cel-stage">' +
       '<div class="cel-kuro">' + mascot("happy", 104) + "</div>" +
       '<div class="cel-ticket"><div class="cel-ticket-top">' + esc(c.badge || "mamemorise") + '</div><div class="cel-ticket-big">' + esc(c.big || "") + "</div>" +
       '<div class="cel-imprint">' + ico("paw") + "</div></div>" +
       '<div class="cel-paw"><svg viewBox="0 0 60 80" aria-hidden="true"><path d="M18 0h24v44H18z" fill="#2a2a30" stroke="#18181b" stroke-width="3"/><path d="M19 30h22v16H19z" fill="#d9ad7c"/>' +
       '<ellipse cx="30" cy="58" rx="22" ry="17" fill="#fffaf2" stroke="#18181b" stroke-width="3"/><ellipse cx="30" cy="64" rx="8" ry="6" fill="#4a4a52"/><circle cx="19" cy="55" r="3.6" fill="#4a4a52"/><circle cx="26" cy="50" r="3.6" fill="#4a4a52"/><circle cx="34" cy="50" r="3.6" fill="#4a4a52"/><circle cx="41" cy="55" r="3.6" fill="#4a4a52"/></svg></div>' +
-      bits + "</div>" +
+      bits + "</div>") +
       "<h2>" + esc(c.title) + "</h2>" + (c.sub ? '<p class="muted">' + esc(c.sub) + "</p>" : "") +
       '<button type="button" class="btn btn-primary btn-big" id="cel-ok">' + esc(t("cel.ok")) + "</button></div>";
     document.body.appendChild(el);
     celOpen = el;
-    const timers = [setTimeout(() => Sfx.play("stamp"), 720), setTimeout(() => Sfx.play("fanfare"), 900)];
+    const timers = c.card
+      ? [setTimeout(() => Sfx.play("flip"), 550), setTimeout(() => Sfx.play("fanfare"), 850)]
+      : [setTimeout(() => Sfx.play("stamp"), 720), setTimeout(() => Sfx.play("fanfare"), 900)];
     const close = () => {
       if (celOpen !== el) return;
       timers.forEach(clearTimeout);
@@ -1753,6 +1780,7 @@
           if (area.length && area.every((x) => x.done)) celebrate({ kind: "area", badge: t("map.title"), big: areaName(a), title: t("cel.areaTitle", { area: areaName(a) }), sub: t("cel.areaSub") });
         }
       }
+      checkCards();
       s.steps = Math.max(s.steps || 0, s.done) + 1;
       s.queue.shift();
       if (remembered) {
@@ -2096,6 +2124,7 @@
       '<div class="dr-title">' + esc(t("home.decks")) + "</div><div class=\"dr-section\">" +
       ds.map((d) => link("#/deck/" + encodeURIComponent(d.id), "book", d.name, d.cards.length, h === "#/deck/" + encodeURIComponent(d.id))).join("") + "</div>" +
       '<div class="dr-title">' + esc(t("nav.more")) + "</div><div class=\"dr-section\">" +
+      link("#/cards", "heart", t("cards.title"), cardsUnlocked() + "/" + CARD_TOTAL) +
       link("#/ranking", "trophy", t("nav.ranking")) +
       link("#/add", "plus", t("nav.add")) +
       (settings.mode === "en" ? link("#/ipa", "speaker", t("ipa.open")) : "") +
@@ -2107,9 +2136,94 @@
   if (drawerEl) drawerEl.addEventListener("click", (e) => { if (e.target.closest("a")) setDrawer(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
 
+  // ---------- Photocards: collectible photos of Kuromame ----------
+  // You collect them as you go along the walk map: each cleared stop and each
+  // cleared area (in either language) unlocks the next card. The list lives in
+  // js/photocards.js, so adding a photo there adds a card.
+  const PHOTOS = window.PHOTOCARDS || [];
+  const CARD_TOTAL = PHOTOS.length;
+  const cardSrc = (n) => "img/cards/" + PHOTOS[n - 1];
+  const cardState = Object.assign({ seen: 0, allAt: 0 }, load(KEY.cards, {}));
+  function milestoneCount() {
+    let n = 0;
+    LANGS.forEach((l) => {
+      const st = mapStops(l);
+      n += st.filter((x) => x.done).length;
+      for (let a = 0; a * AREA_SIZE < st.length; a++) {
+        const area = st.slice(a * AREA_SIZE, a * AREA_SIZE + AREA_SIZE);
+        if (area.length === AREA_SIZE && area.every((x) => x.done)) n++;
+      }
+    });
+    return n;
+  }
+  const cardsUnlocked = () => Math.min(CARD_TOTAL, milestoneCount());
+  function photocard(n, opts) {
+    opts = opts || {};
+    return '<div class="pcard' + (opts.big ? " big" : "") + '"><img src="' + cardSrc(n) + '" alt="Kuromame photocard ' + n + '"' + (opts.lazy ? ' loading="lazy"' : "") + ">" +
+      '<span class="pcard-shine"></span>' +
+      '<span class="pcard-no">No.' + (n < 10 ? "0" : "") + n + "</span>" +
+      '<span class="pcard-sign">Kuromame <i>' + ico("heart") + "</i></span></div>";
+  }
+  // Show any cards unlocked since last time (a big catch-up shows as one reveal).
+  function checkCards() {
+    const u = cardsUnlocked();
+    if (u > cardState.seen) {
+      const fresh = u - cardState.seen;
+      if (fresh > 3) celebrate({ kind: "card", card: u, title: t("cards.manyNew", { n: fresh }), sub: t("cards.sub", { n: u, total: CARD_TOTAL }) });
+      else for (let n = cardState.seen + 1; n <= u; n++) celebrate({ kind: "card", card: n, title: t("cards.new", { n }), sub: t("cards.sub", { n, total: CARD_TOTAL }) });
+      cardState.seen = u;
+    }
+    // "all" is checked against the current total, so new photos reopen the collection
+    if (CARD_TOTAL && u >= CARD_TOTAL && cardState.allAt !== CARD_TOTAL) {
+      cardState.allAt = CARD_TOTAL;
+      celebrate({ kind: "allcards", card: CARD_TOTAL, title: t("cards.allTitle"), sub: t("cards.allSub", { total: CARD_TOTAL }) });
+    }
+    save(KEY.cards, cardState);
+  }
+  function renderCards() {
+    session = null;
+    const u = cardsUnlocked();
+    let grid = "";
+    for (let n = 1; n <= CARD_TOTAL; n++) {
+      grid += n <= u
+        ? '<button type="button" class="pslot" data-card="' + n + '">' + photocard(n, { lazy: true }) + "</button>"
+        : '<div class="pslot locked"><div class="pcard back"><span class="pback-logo">' + logoMark(34) + '</span><span class="pback-no">No.' + (n < 10 ? "0" : "") + n + "</span>" + ico("lock") + "</div></div>";
+    }
+    app.innerHTML =
+      '<div class="cards-head panel"><div class="cards-head-top">' + mascot(u >= CARD_TOTAL ? "happy" : "calm", 60) +
+      "<div><h1>" + esc(t("cards.title")) + '</h1><div class="muted small">' + esc(t("cards.intro")) + "</div></div></div>" +
+      '<div class="met-bar"><div style="width:' + Math.round((u / CARD_TOTAL) * 100) + '%"></div></div>' +
+      '<div class="cards-count"><b>' + u + "</b> / " + CARD_TOTAL + " " + esc(t("cards.collected")) + "</div>" +
+      (u >= CARD_TOTAL ? '<div class="cards-all">' + ico("trophy") + esc(t("cards.allTitle")) + "</div>"
+        : '<div class="muted small center">' + esc(t("cards.how")) + "</div>") +
+      '<div class="row center"><a class="btn btn-primary" href="#/">' + ico("map") + esc(t("map.title")) + "</a></div>" +
+      "</div>" +
+      '<div class="pgrid">' + grid + "</div>";
+    app.querySelectorAll("[data-card]").forEach((b) => b.addEventListener("click", () => openCard(+b.dataset.card)));
+  }
+  // A little fan of your newest cards, linking to the album
+  function cardsLink() {
+    const u = cardsUnlocked();
+    let fan = "";
+    for (let k = 3; k >= 1; k--) {
+      const n = u - k + 1;
+      fan += n >= 1 ? '<img src="' + cardSrc(n) + '" alt="">' : '<span class="fan-back">' + logoMark(18) + "</span>";
+    }
+    return '<a class="cards-link" href="#/cards"><span class="cards-link-fan">' + fan + "</span>" +
+      '<span class="cards-link-text"><b>' + esc(t("cards.title")) + "</b><small>" + u + " / " + CARD_TOTAL + " " + esc(t("cards.collected")) + '</small></span><b class="go">→</b></a>';
+  }
+  function openCard(n) {
+    const el = document.createElement("div");
+    el.className = "celebrate pview";
+    el.innerHTML = '<div class="pview-inner">' + photocard(n, { big: true }) + '<button type="button" class="btn" id="pview-close">' + esc(t("cards.close")) + "</button></div>";
+    document.body.appendChild(el);
+    el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("#pview-close")) el.remove(); });
+  }
+
   // ---------- Walk map page ----------
   function renderMap() {
     session = null;
+    setTimeout(checkCards, 400);
     const { stops, cur, w, pct } = mapSummary();
     const STEP = 104, BANNER = 64, TOP = 30;
     const xs = (i) => 50 + 27 * Math.sin((i * Math.PI) / 2.5);
@@ -2170,6 +2284,7 @@
       (todayCount() ? '<a class="map-review" href="#/study/all">' + ico("paw") + "<span>" + esc(t("home.todayCount", { n: todayCount() })) + '</span><b>' + esc(t("home.start")) + " →</b></a>" : "") +
       "</div>" +
       '<div class="streak-card map-streak">' + walkCard(true) + "</div>" +
+      cardsLink() +
       '<div class="map" style="height:' + H + 'px">' +
       '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="' + path + '" fill="none" stroke="#e2dccf" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
@@ -2660,6 +2775,7 @@
     else if (h === "#/ranking") renderRanking();
     else if (h === "#/map" || h === "#/") renderMap();
     else if (h === "#/review") renderHome();
+    else if (h === "#/cards") renderCards();
     else if ((m = h.match(/^#\/cat\/(.+)$/))) {
       settings.cat = CATEGORIES.indexOf(m[1]) >= 0 ? m[1] : "all";
       saveSettings();
