@@ -1,12 +1,21 @@
 // Service worker: lets the app open and work offline once it has been
 // visited. Bump VERSION whenever app files change so phones pick up updates.
-const VERSION = "kotoba-flash-v3";
+const VERSION = "mamemorise-v4";
 const SHELL = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "css/style.css",
   "js/starter-decks.js",
+  "js/decks/ja-business.js",
+  "js/decks/ja-feelings.js",
+  "js/decks/ja-thinking.js",
+  "js/decks/ja-idioms.js",
+  "js/decks/en-business.js",
+  "js/decks/en-feelings.js",
+  "js/decks/en-thinking.js",
+  "js/decks/en-idioms.js",
+  "js/kuromame-words.js",
   "js/ipa.js",
   "js/sync.js",
   "js/sync-config.js",
