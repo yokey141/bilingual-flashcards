@@ -955,8 +955,8 @@
       '<path d="M40 74C46 67 54 64.5 58 60C62 54 68 51 76 51V74z" fill="#efe3cf"/>' +
       '<path d="M42 74C48 68.5 55 66 59.5 61.5C63 56 69 53 76 53V74z" fill="' + WHITE + '"/></g>' +
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
-      // head: the same happy face, sitting low on the body (no separate neck), chibi size, wearing his green collar
-      '<g class="w-head"><g transform="translate(51 19) scale(.47)">' + mascotFace("happy").replace(/(<path d="M25 83[^>]*fill=")[^"]*/, "$1#3e8e7c") + "</g></g>" +
+      // head: the same happy face, sitting low on the body (no separate neck), chibi size, no collar
+      '<g class="w-head"><g transform="translate(51 19) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
   // Logo: a grey paw outlined in brown, in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
