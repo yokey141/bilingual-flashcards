@@ -665,3 +665,52 @@ body.drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
 .walker.walking .la, .walker.walking .lb, .walker.walking .w-body, .walker.walking .tail { animation-duration: 0.45s; }
 .walker.walking.striding .la, .walker.walking.striding .lb, .walker.walking.striding .w-body, .walker.walking.striding .tail { animation-duration: 0.28s; }
 .study-top > .btn { position: relative; z-index: 2; }
+
+/* ---------- Celebration: Kuromame stamps his paw ---------- */
+.celebrate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(22,22,24,.62); animation: celfade .2s ease-out; }
+.celebrate.out { animation: celfade .2s ease-in reverse forwards; }
+@keyframes celfade { from { opacity: 0; } }
+.cel-card { width: min(360px, 100%); background: #fff; border: 3px solid var(--ink); border-radius: 24px; box-shadow: 6px 6px 0 var(--green); padding: 18px 18px 20px; text-align: center; animation: celpop .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes celpop { from { transform: scale(.6); opacity: 0; } }
+.cel-card h2 { margin: 6px 0 4px; }
+.cel-card p { margin: 0 0 14px; }
+.cel-stage { position: relative; height: 230px; }
+.cel-kuro { position: absolute; left: 50%; top: 0; transform: translateX(-50%); animation: celhop .5s ease-in-out 2; }
+@keyframes celhop { 50% { transform: translateX(-50%) translateY(-10px); } }
+.cel-ticket { position: absolute; left: 50%; bottom: 6px; width: 210px; height: 118px; transform: translateX(-50%) rotate(-3deg); background: var(--brown-soft); border: 2.5px solid var(--ink); border-radius: 14px;
+  background-image: radial-gradient(circle at 0 50%, transparent 9px, transparent 9px), repeating-linear-gradient(90deg, transparent 0 10px, rgba(139,94,60,.08) 10px 12px); }
+.cel-ticket::before, .cel-ticket::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); }
+.cel-ticket::before { left: -10px; clip-path: inset(0 0 0 50%); }
+.cel-ticket::after { right: -10px; clip-path: inset(0 50% 0 0); }
+.cel-ticket-top { margin-top: 8px; font-size: 0.72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brown); }
+.cel-ticket-big { font-size: 1.35rem; font-weight: 700; color: var(--ink); padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cel-imprint { position: absolute; right: 12px; bottom: 6px; width: 58px; height: 58px; color: var(--green); opacity: 0; transform: rotate(-18deg) scale(1.6); animation: celink .25s ease-out .72s forwards; }
+.cel-imprint .ico { width: 100%; height: 100%; filter: drop-shadow(0 0 0 var(--green)); }
+@keyframes celink { 60% { opacity: .95; transform: rotate(-18deg) scale(.9); } to { opacity: .9; transform: rotate(-18deg) scale(1); } }
+.cel-paw { position: absolute; right: 30px; bottom: 30px; width: 60px; height: 80px; transform-origin: 50% 0; opacity: 0;
+  animation: celpaw 1.25s cubic-bezier(.5,0,.3,1) .15s forwards; }
+.cel-paw svg { width: 100%; height: 100%; display: block; }
+@keyframes celpaw {
+  0% { opacity: 0; transform: translateY(-120px) rotate(-14deg); }
+  20% { opacity: 1; transform: translateY(-120px) rotate(-14deg); }
+  45% { transform: translateY(-140px) rotate(-20deg); }
+  50% { transform: translateY(0) rotate(-6deg) scale(1.04, .94); }
+  62% { transform: translateY(0) rotate(-6deg) scale(1); }
+  85% { opacity: 1; transform: translateY(-150px) rotate(-14deg); }
+  100% { opacity: 0; transform: translateY(-170px) rotate(-14deg); }
+}
+.celebrate .cel-stage { animation: celshake .18s linear .72s 1; }
+@keyframes celshake { 25% { transform: translate(2px, 2px); } 50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, -2px); } }
+.cel-bit { position: absolute; left: 50%; top: 62%; width: 18px; height: 18px; margin: -9px; opacity: 0; color: var(--pink); animation: celburst .9s ease-out .74s forwards; }
+.cel-bit .ico { width: 100%; height: 100%; }
+.cel-bit.paw { color: var(--green); }
+.cel-bit.dot { width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--brown); }
+@keyframes celburst { 0% { opacity: 1; transform: translate(0,0) rotate(0) scale(.4); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); } }
+.cel-rank .cel-card, .cel-area .cel-card { box-shadow: 6px 6px 0 var(--brown); }
+.cel-treat .cel-ticket { background: var(--pink-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .cel-paw, .cel-bit { display: none; }
+  .cel-imprint { animation: none; opacity: .9; transform: rotate(-18deg); }
+  .cel-kuro, .cel-card, .celebrate .cel-stage { animation: none; }
+}
+.cel-bit { left: auto; top: auto; right: 58px; bottom: 40px; }

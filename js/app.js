@@ -25,6 +25,7 @@
     newPerDay: 20,
     readingOnFront: false, // Japanese mode: show the reading before you flip
     autoSpeak: false,
+    sound: true, // playful button sounds
     cat: "all", // category filter on the home screen
   };
 
@@ -536,6 +537,19 @@
       "settings.newPerDay": "New words per day (all decks together)",
       "settings.readingOnFront": "Japanese mode: show the reading before flipping",
       "settings.autoSpeak": "Read words aloud automatically",
+      "settings.sound": "Button sounds",
+      "cel.ok": "Woof!",
+      "cel.dayBadge": "Today's walk",
+      "cel.dayBig": "Day {n}",
+      "cel.dayTitle": "Walk stamped: day {n}!",
+      "cel.daySub": "Kuromame put his paw on today's walk. See you tomorrow!",
+      "cel.rankBadge": "New rank",
+      "cel.rankSub": "A {n}-day walk streak with Kuromame.",
+      "cel.treatBadge": "Bone treat",
+      "cel.treatSub": "If you miss a day, Kuromame eats it to save your streak.",
+      "cel.stopSub": "Every word here is one you've met. On to the next stop!",
+      "cel.areaTitle": "{area}: done!",
+      "cel.areaSub": "A whole area of the walk, cleared. Kuromame is very proud.",
       "settings.on": "On",
       "settings.off": "Off",
       "sync.title": "Sync between devices",
@@ -747,6 +761,19 @@
       "settings.newPerDay": "1日の新しい言葉の数（全デッキ合計）",
       "settings.readingOnFront": "日本語モード：めくる前に読み方を表示",
       "settings.autoSpeak": "自動で読み上げる",
+      "settings.sound": "ボタンの効果音",
+      "cel.ok": "ワン！",
+      "cel.dayBadge": "今日のおさんぽ",
+      "cel.dayBig": "{n}日目",
+      "cel.dayTitle": "{n}日目のおさんぽ、スタンプ完了！",
+      "cel.daySub": "クロマメが今日のおさんぽに肉球スタンプを押したよ。また明日ね！",
+      "cel.rankBadge": "ランクアップ",
+      "cel.rankSub": "クロマメと{n}日連続！",
+      "cel.treatBadge": "ほねのおやつ",
+      "cel.treatSub": "1日休んでも、クロマメがおやつを食べて記録を守ってくれるよ。",
+      "cel.stopSub": "ここの言葉にはぜんぶ出会えたね。次のスポットへ！",
+      "cel.areaTitle": "{area}、クリア！",
+      "cel.areaSub": "エリアをまるごと歩ききったよ。クロマメも大よろこび！",
       "settings.on": "オン",
       "settings.off": "オフ",
       "sync.title": "端末間の同期",
@@ -945,6 +972,136 @@
   // ---------- UI helpers ----------
   const app = document.getElementById("app");
   let toastTimer;
+  // ---------- Sounds: little synthesized blips (no audio files to download) ----------
+  const Sfx = (() => {
+    let ctx = null;
+    function ac() {
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        // Safari: "ambient" means the iPhone's silent switch mutes us, like a game would.
+        try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+        ctx = new C();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function tone(c, freq, at, dur, o) {
+      o = o || {};
+      const t0 = c.currentTime + at;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = o.type || "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(o.vol || 0.14, t0 + (o.attack || 0.006));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g).connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+    function thump(c, at, vol) {
+      const t0 = c.currentTime + at;
+      const len = Math.floor(c.sampleRate * 0.18);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const f = c.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = 420;
+      const g = c.createGain();
+      g.gain.value = vol || 0.9;
+      src.connect(f).connect(g).connect(c.destination);
+      src.start(t0);
+      tone(c, 150, at, 0.16, { to: 55, vol: 0.35 });
+    }
+    const SOUNDS = {
+      tap: (c) => tone(c, 620, 0, 0.08, { type: "triangle", to: 930, vol: 0.12 }),
+      soft: (c) => tone(c, 520, 0, 0.06, { type: "sine", to: 700, vol: 0.09 }),
+      toggle: (c) => { tone(c, 700, 0, 0.05, { type: "square", vol: 0.04 }); tone(c, 1050, 0.05, 0.06, { type: "square", vol: 0.04 }); },
+      flip: (c) => { tone(c, 380, 0, 0.12, { type: "triangle", to: 760, vol: 0.1 }); tone(c, 1200, 0.06, 0.05, { vol: 0.04 }); },
+      good: (c) => { tone(c, 660, 0, 0.09, { type: "triangle" }); tone(c, 880, 0.07, 0.09, { type: "triangle" }); tone(c, 1320, 0.14, 0.18, { type: "triangle", vol: 0.12 }); },
+      bad: (c) => { tone(c, 330, 0, 0.12, { type: "triangle", to: 260, vol: 0.12 }); tone(c, 247, 0.11, 0.2, { type: "triangle", to: 220, vol: 0.1 }); },
+      stamp: (c) => thump(c, 0, 0.9),
+      fanfare: (c) => {
+        [523, 659, 784, 1047].forEach((f, i) => tone(c, f, i * 0.09, 0.22, { type: "triangle", vol: 0.13 }));
+        [1568, 2093, 2637].forEach((f, i) => tone(c, f, 0.42 + i * 0.06, 0.12, { vol: 0.05 }));
+      },
+    };
+    return {
+      play(name) {
+        if (settings.sound === false) return;
+        const c = ac();
+        if (!c || !SOUNDS[name]) return;
+        try { SOUNDS[name](c); } catch (e) {}
+      },
+    };
+  })();
+  // Every button gets a sound; the study buttons play their own (see flip/grade).
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("button, a.btn, a.dr-link, a.stop, a.map-card, a.map-review, .cat-chip, #nav-menu, .brand");
+    if (!el || el.closest("#card") || el.matches("[data-grade], #show, #cel-ok")) return;
+    if (el.closest("[data-seg], #mode-switch")) Sfx.play("toggle");
+    else if (el.matches("a.dr-link, .brand")) Sfx.play("soft");
+    else Sfx.play("tap");
+  }, true);
+
+  // ---------- Celebrations: Kuromame stamps his paw ----------
+  const celQueue = [];
+  let celOpen = null;
+  function celebrate(c) {
+    celQueue.push(c);
+    if (!celOpen) nextCelebration();
+  }
+  function nextCelebration() {
+    const c = celQueue.shift();
+    if (!c) return;
+    const el = document.createElement("div");
+    el.className = "celebrate cel-" + (c.kind || "day");
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", c.title);
+    let bits = "";
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      bits += '<span class="cel-bit ' + (i % 3 === 0 ? "bone" : i % 3 === 1 ? "paw" : "dot") + '" style="--dx:' + Math.round(Math.cos(a) * 150) + "px;--dy:" + Math.round(Math.sin(a) * 120 - 20) + "px;--r:" + (i * 47) % 360 + 'deg">' +
+        (i % 3 === 0 ? ico("bone") : i % 3 === 1 ? ico("paw") : "") + "</span>";
+    }
+    el.innerHTML =
+      '<div class="cel-card">' +
+      '<div class="cel-stage">' +
+      '<div class="cel-kuro">' + mascot("happy", 104) + "</div>" +
+      '<div class="cel-ticket"><div class="cel-ticket-top">' + esc(c.badge || "mamemorise") + '</div><div class="cel-ticket-big">' + esc(c.big || "") + "</div>" +
+      '<div class="cel-imprint">' + ico("paw") + "</div></div>" +
+      '<div class="cel-paw"><svg viewBox="0 0 60 80" aria-hidden="true"><path d="M18 0h24v44H18z" fill="#2a2a30" stroke="#18181b" stroke-width="3"/><path d="M19 30h22v16H19z" fill="#d9ad7c"/>' +
+      '<ellipse cx="30" cy="58" rx="22" ry="17" fill="#fffaf2" stroke="#18181b" stroke-width="3"/><ellipse cx="30" cy="64" rx="8" ry="6" fill="#4a4a52"/><circle cx="19" cy="55" r="3.6" fill="#4a4a52"/><circle cx="26" cy="50" r="3.6" fill="#4a4a52"/><circle cx="34" cy="50" r="3.6" fill="#4a4a52"/><circle cx="41" cy="55" r="3.6" fill="#4a4a52"/></svg></div>' +
+      bits + "</div>" +
+      "<h2>" + esc(c.title) + "</h2>" + (c.sub ? '<p class="muted">' + esc(c.sub) + "</p>" : "") +
+      '<button type="button" class="btn btn-primary btn-big" id="cel-ok">' + esc(t("cel.ok")) + "</button></div>";
+    document.body.appendChild(el);
+    celOpen = el;
+    const timers = [setTimeout(() => Sfx.play("stamp"), 720), setTimeout(() => Sfx.play("fanfare"), 900)];
+    const close = () => {
+      if (celOpen !== el) return;
+      timers.forEach(clearTimeout);
+      el.classList.add("out");
+      celOpen = null;
+      setTimeout(() => { el.remove(); nextCelebration(); }, 220);
+    };
+    el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("#cel-ok")) close(); });
+    el._close = close;
+    setTimeout(() => { const b = el.querySelector("#cel-ok"); if (b) b.focus({ preventScroll: true }); }, 50);
+  }
+  // While a celebration is up, Enter/Space/Esc close it and nothing reaches the study keys.
+  document.addEventListener("keydown", (e) => {
+    if (!celOpen) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "Escape") celOpen._close();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -1536,6 +1693,7 @@
     );
     const flip = () => {
       if (s.flipped) return;
+      Sfx.play("flip");
       s.flipped = true;
       persistSession();
       renderStudy(target, kind);
@@ -1563,6 +1721,8 @@
     }
 
     function grade(remembered) {
+      Sfx.play(remembered ? "good" : "bad");
+      const stopBefore = isStop ? stopOf(target) : null;
       const wasNew = !progress[item.key];
       if (s.scheduling) {
         progress[item.key] = schedule(progress[item.key], remembered);
@@ -1578,6 +1738,21 @@
       }
       saveProgress();
       const streakUp = recordStudyDay();
+      if (streakUp) {
+        const n = currentStreak();
+        if (streakUp.rankUp >= 0) celebrate({ kind: "rank", badge: t("cel.rankBadge"), big: rankName(streakUp.rankUp), title: t("streak.rankUp", { rank: rankName(streakUp.rankUp) }), sub: t("cel.rankSub", { n }) });
+        else if (streakUp.treat) celebrate({ kind: "treat", badge: t("cel.treatBadge"), big: t("cel.dayBig", { n }), title: t("streak.treatEarned"), sub: t("cel.treatSub") });
+        else celebrate({ kind: "day", badge: t("cel.dayBadge"), big: t("cel.dayBig", { n }), title: t("cel.dayTitle", { n }), sub: t("cel.daySub") });
+      }
+      if (stopBefore && !stopBefore.done) {
+        const after = stopOf(target);
+        if (after && after.done) {
+          celebrate({ kind: "stop", badge: t("map.title"), big: t("map.stop", { n: after.n }), title: t("map.cleared", { n: after.n }), sub: t("cel.stopSub") });
+          const a = Math.floor((after.n - 1) / AREA_SIZE);
+          const area = mapStops().slice(a * AREA_SIZE, a * AREA_SIZE + AREA_SIZE);
+          if (area.length && area.every((x) => x.done)) celebrate({ kind: "area", badge: t("map.title"), big: areaName(a), title: t("cel.areaTitle", { area: areaName(a) }), sub: t("cel.areaSub") });
+        }
+      }
       s.steps = Math.max(s.steps || 0, s.done) + 1;
       s.queue.shift();
       if (remembered) {
@@ -2039,6 +2214,7 @@
       '<div class="setting"><div class="title">' + esc(t("settings.newPerDay")) + '</div><input type="number" id="s-new" min="0" max="500" style="max-width:120px" value="' + settings.newPerDay + '"></div>' +
       '<div class="setting"><div class="title">' + esc(t("settings.readingOnFront")) + "</div>" + seg("readingOnFront", [["true", t("settings.on")], ["false", t("settings.off")]], settings.readingOnFront) + "</div>" +
       '<div class="setting"><div class="title">' + esc(t("settings.autoSpeak")) + "</div>" + seg("autoSpeak", [["true", t("settings.on")], ["false", t("settings.off")]], settings.autoSpeak) + "</div>" +
+      '<div class="setting"><div class="title">' + esc(t("settings.sound")) + "</div>" + seg("sound", [["true", t("settings.on")], ["false", t("settings.off")]], settings.sound !== false) + "</div>" +
       "</div>" +
       "<h2>" + esc(t("sync.title")) + '</h2><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>" +
       "<h2>" + esc(t("install.title")) + '</h2><div class="panel"><p style="margin:0">' + esc(isStandalone() ? t("install.done") : t("install.steps")) + "</p></div>" +
