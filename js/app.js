@@ -949,11 +949,11 @@
       '<path d="M35.5 52 C 35.8 48, 35.8 44, 35 41" fill="none" stroke="' + WHITE + '" stroke-width="2.6" stroke-linecap="round"/></g>' +
       // small round body
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '"/>' +
-      // shiba white: a clear white belly and chest bib (clipped to the body), with a soft cream edge
+      // shiba white: a white chest bib and a little belly (clipped to the body), with a soft cream edge
       '<clipPath id="wk-body"><path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z"/></clipPath>' +
       '<g clip-path="url(#wk-body)">' +
-      '<path d="M28 63.5C37 58 46 57 54 56C59 49 66 46 76 47V74H28z" fill="#efe3cf"/>' +
-      '<path d="M28 65C37 59.5 46 58.5 55 57.5C60 51 67 48.5 76 49.5V74H28z" fill="' + WHITE + '"/></g>' +
+      '<path d="M40 74C46 67 54 64.5 58 60C62 54 68 51 76 51V74z" fill="#efe3cf"/>' +
+      '<path d="M42 74C48 68.5 55 66 59.5 61.5C63 56 69 53 76 53V74z" fill="' + WHITE + '"/></g>' +
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
       // head: the same happy face, sitting low on the body (no separate neck), chibi size, no harness
       '<g class="w-head"><g transform="translate(51 19) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
