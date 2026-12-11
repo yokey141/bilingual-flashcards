@@ -570,9 +570,8 @@
     size = size || 56;
     const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", IRIS = "#3b2219", TONGUE = "#ff8aa1", EAR = "#d9a8b2";
     const eye = (x, y, up) =>
-      '<ellipse cx="' + x + '" cy="' + y + '" rx="6.2" ry="7" fill="' + IRIS + '" stroke="#6b5a52" stroke-width="1.4"/>' +
-      '<circle cx="' + (x + 1.8) + '" cy="' + (y - (up ? 3.4 : 2.4)) + '" r="2.5" fill="#fff"/>' +
-      '<circle cx="' + (x - 2.1) + '" cy="' + (y + (up ? 1.2 : 2.8)) + '" r="1.1" fill="#fff"/>';
+      '<ellipse cx="' + x + '" cy="' + (y + 0.5) + '" rx="4.2" ry="4.6" fill="' + IRIS + '"/>' +
+      '<circle cx="' + (x + 1.4) + '" cy="' + (y - (up ? 1.8 : 1.1)) + '" r="1.3" fill="#fff"/>';
     const eyes = {
       calm: eye(36, 54) + eye(64, 54),
       think: eye(36, 53, true) + eye(64, 53, true),
