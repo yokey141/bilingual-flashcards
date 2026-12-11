@@ -40,7 +40,7 @@ h2 { font-size: 1.15rem; margin: 1.4em 0 0.6em; font-weight: 800; }
   padding: 10px 16px; background: var(--card); border-bottom: 2.5px solid var(--line);
   position: sticky; top: 0; z-index: 5;
 }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 1.05rem; }
+.brand { display: flex; align-items: center; gap: 7px; text-decoration: none; font-weight: 800; font-size: 1.05rem; }
 .brand .mascot { display: block; }
 .mode-switch { display: inline-flex; border: 2.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--soft); }
 .mode-switch button { border: none; border-radius: 0; box-shadow: none; background: transparent; padding: 6px 12px; font-weight: 700; min-height: 36px; }
@@ -344,12 +344,13 @@ body.start-open { overflow: hidden; }
 @keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: var(--card); } }
 .wfy-kuro mark { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 -3px 0 var(--pink); }
 
-/* ---------- Wordmark ---------- */
-.wordmark { font-family: "Mochiy Pop One", "M PLUS Rounded 1c", system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; line-height: 1; white-space: nowrap; }
+/* ---------- Logo: paw mark + wordmark ---------- */
+.logo { display: inline-flex; align-items: center; gap: 0.32em; }
+.logo-mark { display: block; flex: none; }
+.wordmark { font-family: "Outfit", "M PLUS Rounded 1c", system-ui, sans-serif; font-weight: 600; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
 .wm-mame { color: var(--pink); }
-.brand-text .wordmark { font-size: 1.35rem; }
+.brand-text .wordmark { font-size: 1.45rem; }
 .topbar .wm-rest { color: #fff; }
-.brand-text .wm-mame { text-shadow: 2px 2px 0 #000; }
 
 /* ---------- Start screen: dark like Kuromame's fur ---------- */
 .start { background: radial-gradient(circle at 50% 18%, #3a3a3f 0, #161618 60%); color: #fff; }
@@ -357,10 +358,11 @@ body.start-open { overflow: hidden; }
 .start-hero { display: flex; flex-direction: column; align-items: center; }
 .start-halo { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 4px solid var(--pink); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255, 79, 139, 0.25); animation: bob 2.6s ease-in-out infinite; }
 .start-halo svg { animation: none; }
-.start-hero h1 { margin: 18px 0 6px; font-size: clamp(2.4rem, 11.5vw, 4.2rem); text-align: center; padding: 0 6px; }
+.start-hero h1 { margin: 20px 0 6px; font-size: clamp(2.3rem, 10.5vw, 3.4rem); text-align: center; }
+.start-hero h1 .logo-mark { width: 1em; height: 1em; }
+.start-hero h1 .wordmark { font-weight: 600; }
 .start-hero h1 .wm-rest { color: #fff; }
 .start-hero h1 .wm-mame { color: var(--pink); }
-.start-hero h1 .wordmark { display: inline-block; transform: rotate(-3deg); text-shadow: 3px 3px 0 #000, 5px 5px 0 rgba(255, 79, 139, 0.55); }
 .start-tag { color: #d6d6da; font-size: 0.95rem; }
 .start-streak { background: var(--grey); color: #fff; border-color: #fff; }
 .start-streak b { color: var(--pink); }
@@ -408,7 +410,8 @@ body.start-open { overflow: hidden; }
 .bang { position: absolute; top: 8px; left: 58%; font-weight: 800; font-size: 1.6rem; color: var(--pink); -webkit-text-stroke: 1px var(--ink); opacity: 0; animation: bang 3.6s ease-in-out infinite; }
 @keyframes bang { 0%, 34% { opacity: 0; transform: scale(0.4); } 40% { opacity: 1; transform: scale(1.2); } 70% { opacity: 1; transform: scale(1); } 80%, 100% { opacity: 0; } }
 .walk-top { align-items: flex-start; }
-#brand-mascot { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 2px solid var(--pink); }
+#brand-mascot .logo-mark circle { fill: #fff; }
+#brand-mascot { display: block; }
 
 /* ---------- Drawn icons (instead of emoji) ---------- */
 .ico { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.25em; overflow: visible; }
@@ -437,3 +440,4 @@ body.start-open { overflow: hidden; }
 .equiv { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 0.82rem; color: var(--muted); border-top: 1.5px dotted #cfcfd4; padding-top: 8px; margin-top: 2px; width: 100%; }
 .equiv-lab { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; color: #fff; background: #b8b8bd; border-radius: 6px; padding: 1px 5px; }
 .wfy .equiv { border-top: none; padding-top: 0; }
+.start .logo-mark circle { fill: #fff; }
