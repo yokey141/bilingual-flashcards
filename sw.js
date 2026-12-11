@@ -1,6 +1,6 @@
 // Service worker: lets the app open and work offline once it has been
 // visited. Bump VERSION whenever app files change so phones pick up updates.
-const VERSION = "mamemorise-v4";
+const VERSION = "mamemorise-v6";
 const SHELL = [
   "./",
   "index.html",
@@ -16,6 +16,7 @@ const SHELL = [
   "js/decks/en-thinking.js",
   "js/decks/en-idioms.js",
   "js/kuromame-words.js",
+  "js/equivalents.js",
   "js/ipa.js",
   "js/sync.js",
   "js/sync-config.js",

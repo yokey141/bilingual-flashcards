@@ -63,7 +63,33 @@
   // Words are sorted into categories automatically from what they mean.
   // The guess uses keyword lists below; you can always change it by hand.
   const CATEGORIES = ["business", "feelings", "thinking", "idioms", "daily"];
-  const CAT_ICON = { business: "💼", feelings: "💗", thinking: "🧠", idioms: "🎭", daily: "🏠" };
+  const CAT_ICON = { business: "briefcase", feelings: "heart", thinking: "brain", idioms: "idioms", daily: "house" };
+  // ---------- Icons: hand-drawn style, in Kuromame's colours (replace emoji) ----------
+  const ICO_INK = "#161618", ICO_PINK = "#ff4f8b", ICO_SOFT = "#ffd1e1", ICO_GREY = "#8a8a90";
+  const ICONS = {
+    paw: '<ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.4" rx="2.1" ry="2.7" fill="currentColor" transform="rotate(-20 5.6 10.4)"/><ellipse cx="9.6" cy="6.6" rx="2.1" ry="2.8" fill="currentColor"/><ellipse cx="14.4" cy="6.6" rx="2.1" ry="2.8" fill="currentColor"/><ellipse cx="18.4" cy="10.4" rx="2.1" ry="2.7" fill="currentColor" transform="rotate(20 18.4 10.4)"/>',
+    bone: '<path d="M7 9.2 L17 9.2 A3 3 0 1 1 19.6 13.8 A3 3 0 1 1 17 18.4 L7 18.4 A3 3 0 1 1 4.4 13.8 A3 3 0 1 1 7 9.2z" transform="rotate(-25 12 13.8) translate(0 -2)" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
+    speaker: '<path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9q2 3 0 6M18.2 6.5q4 5.5 0 11" fill="none" stroke="' + ICO_PINK + '" stroke-width="2" stroke-linecap="round"/>',
+    turtle: '<path d="M4 15.5q1-7.5 8-7.5t8 7.5z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 15.5l1.5-4.5h5l1.5 4.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.3"/><path d="M20 13.5q3 -0.5 3 1.5t-3 1" fill="' + ICO_GREY + '" stroke="' + ICO_INK + '" stroke-width="1.5"/><path d="M6.5 15.5v3M16.5 15.5v3" stroke="' + ICO_INK + '" stroke-width="2.2" stroke-linecap="round"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 6H4.5q0 4 3 4.5M17 6h2.5q0 4-3 4.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.6"/><path d="M12 14v3M8.5 20h7l-1-3h-5z" fill="' + ICO_SOFT + '" stroke="' + ICO_INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 7.5l1.4 1.2 2.6-2.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    book: '<path d="M12 6.5q-4-2.5-8.5-1.5v13q4.5-1 8.5 1.5q4-2.5 8.5-1.5V5q-4.5-1-8.5 1.5z" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.5v13" stroke="' + ICO_INK + '" stroke-width="1.5"/><path d="M6 9q2.5-.5 4 .6M6 12q2.5-.5 4 .6M14 9.6q1.5-1.1 4-.6" stroke="' + ICO_PINK + '" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
+    briefcase: '<rect x="3.5" y="8" width="17" height="11" rx="2.5" fill="' + ICO_GREY + '" stroke="' + ICO_INK + '" stroke-width="1.7"/><path d="M9 8V6.2q0-1.2 1.2-1.2h3.6q1.2 0 1.2 1.2V8" fill="none" stroke="' + ICO_INK + '" stroke-width="1.7"/><path d="M3.5 12.5h17" stroke="' + ICO_INK + '" stroke-width="1.4"/><rect x="10.5" y="11.2" width="3" height="2.6" rx=".6" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.2"/>',
+    heart: '<path d="M12 20s-8-4.8-8-10.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.5C20 15.2 12 20 12 20z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 9.5q.5-1.5 2-1.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/>',
+    brain: '<path d="M12 5.5q-2-2-4.5-.5q-2.5.2-3 2.8q-2 1.5-.8 4q-.8 2.6 1.6 3.8q.6 2.8 3.4 2.7q1.6 1.5 3.3 0q1.7 1.5 3.3 0q2.8.1 3.4-2.7q2.4-1.2 1.6-3.8q1.2-2.5-.8-4q-.5-2.6-3-2.8q-2.5-1.5-4.5.5z" fill="' + ICO_SOFT + '" stroke="' + ICO_INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 5.5v12.8M8 9q1.5 1 1 3M16 9q-1.5 1-1 3M7 14q2-.5 3 1M17 14q-2-.5-3 1" fill="none" stroke="' + ICO_INK + '" stroke-width="1.3" stroke-linecap="round"/>',
+    idioms: '<path d="M4 6.5q0-2 2-2h12q2 0 2 2v7q0 2-2 2h-7l-4.5 3.8v-3.8H6q-2 0-2-2z" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8.5q-1 1 0 2.5M8.5 8.5h1.3v1.6H8.6M13 8.5q-1 1 0 2.5M13 8.5h1.3v1.6h-1.2" fill="none" stroke="' + ICO_PINK + '" stroke-width="1.6" stroke-linecap="round"/>',
+    house: '<path d="M4 11L12 4l8 7" fill="none" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19v-4.5q2-1.6 4 0V19" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.5"/>',
+    party: '<path d="M4 20l4.5-12 7.5 7.5z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12.5l4.5 4.5" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="5" r="1.3" fill="' + ICO_INK + '"/><circle cx="20" cy="9" r="1.3" fill="' + ICO_PINK + '"/><path d="M12 7q1-3 3.5-3.5M16.5 12q3-1 3.5-3.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.5" stroke-linecap="round"/>',
+    gear: '<path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12.7 4.8 10.2l2.3-1.6.6-2.7 2.7.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="' + ICO_PINK + '"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    medal1: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_PINK + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="sans-serif">1</text>',
+    medal2: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_GREY + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="#d4d4d8" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + ICO_INK + '" font-family="sans-serif">2</text>',
+    medal3: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_INK + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + ICO_INK + '" font-family="sans-serif">3</text>',
+  };
+  function ico(name, cls) {
+    return '<svg class="ico ico-' + name + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || "") + "</svg>";
+  }
+  const icoText = (name, text) => ico(name) + "<span>" + esc(text) + "</span>";
+
   const CAT_KEYWORDS = {
     business: [
       "business", "company", "work", "job", "office", "meeting", "client", "customer", "boss", "manager", "employee", "staff",
@@ -203,7 +229,7 @@
 
   // ---------- Streak: "walks with Kuromame" ----------
   // A day counts once you review at least one word. Every 7 days studied in a
-  // row earns a treat (🦴, max 2). If you miss a day, Kuromame eats a treat and
+  // row earns a treat (a bone, max 2). If you miss a day, Kuromame eats a treat and
   // the streak survives. Treats are worked out from the day list, so sync stays simple.
   const MILESTONES = [1, 3, 7, 14, 30, 50, 100, 200, 365];
   const MAX_TREATS = 2;
@@ -275,7 +301,7 @@
   function renderStreakBadge() {
     const el = document.getElementById("streak");
     const n = currentStreak();
-    el.innerHTML = '<span class="paw">🐾</span>' + n;
+    el.innerHTML = '<span class="paw">' + ico("paw") + "</span>" + n;
     el.title = t("streak.title", { n });
     el.classList.toggle("cold", stats.last !== todayStr());
   }
@@ -298,7 +324,7 @@
       const on = (stats.days || []).indexOf(ds) >= 0;
       const sv = on && saved.indexOf(ds) >= 0;
       cal += '<div class="paw-cell' + (on ? (sv ? " saved" : " on") : "") + (i === 0 ? " today" : "") + '" title="' + esc(ds) + '">' +
-        (sv ? "🦴" : on ? "🐾" : i === 0 ? "?" : "") + "</div>";
+        (sv ? ico("bone") : on ? ico("paw") : i === 0 ? "?" : "") + "</div>";
     }
     cal += "</div>";
     let head = "";
@@ -308,14 +334,17 @@
       head += "<small>" + esc(labels[d.getDay()]) + "</small>";
     }
     return '<div class="walk' + (compact ? " compact" : "") + (done ? " walked" : "") + '">' +
-      '<div class="walk-top">' + mascot(done ? "happy" : n ? "think" : "calm", compact ? 54 : 64) +
+      '<div class="walk-scene ' + (done ? "is-walking" : "is-ready") + '"><div class="ground"></div>' +
+      walker(compact ? 96 : 120, done ? { walking: true, leash: true } : { excited: true, leash: true }) +
+      (done ? "" : '<span class="bang">!</span>') + "</div>" +
+      '<div class="walk-top">' +
       '<div class="walk-main"><div class="walk-num"><b>' + n + "</b><span>" + esc(t("streak.unit", { n })) + "</span></div>" +
       (r >= 0 ? '<div class="rank-badge">' + esc(rankName(r)) + "</div>" : "") +
       '<div class="walk-say">' + esc(done ? t("streak.doneToday") : n ? t("streak.waiting") : t("streak.zero")) + "</div></div></div>" +
-      (next ? '<div class="walk-next"><div class="bar"><div style="width:' + pct + '%"></div><span class="bone">🦴</span></div>' +
+      (next ? '<div class="walk-next"><div class="bar"><div style="width:' + pct + '%"></div><span class="bone">' + ico("bone") + '</span></div>' +
         '<div class="muted small">' + esc(t("streak.next", { d: next - n, rank: rankName(r + 1) })) + "</div></div>" : "") +
       '<div class="walk-foot"><span class="treats" title="' + esc(t("streak.treatHelp")) + '">' + esc(t("streak.treats")) + " " +
-      (info.treats && n ? "🦴".repeat(info.treats) : '<span class="muted">—</span>') + '</span><span class="muted small">' + esc(t("streak.best", { n: stats.best || 0 })) + "</span></div>" +
+      (info.treats && n ? ico("bone").repeat(info.treats) : '<span class="muted">—</span>') + '</span><span class="muted small">' + esc(t("streak.best", { n: stats.best || 0 })) + "</span></div>" +
       (compact ? "" : '<div class="paw-head">' + head + "</div>" + cal + '<div class="muted small walk-help">' + esc(t("streak.treatHelp")) + "</div>") +
       "</div>";
   }
@@ -374,16 +403,16 @@
       "streak.zero": "Study today to start a streak!",
       "streak.best": "Best: {n} days",
       "streak.week": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
-      "streak.up": "🐾 Walk streak: {n} days!",
+      "streak.up": "Walk streak: {n} days!",
       "streak.unit": "day streak with Kuromame",
       "streak.doneToday": "Today's walk: done! See you tomorrow.",
       "streak.waiting": "Kuromame is waiting at the door for today's walk…",
       "streak.next": "{d} more day(s) to “{rank}”",
       "streak.treats": "Treats:",
-      "streak.treatHelp": "Every 7 days in a row earns a 🦴 treat (max 2). Miss a day and Kuromame eats one to save your streak.",
-      "streak.rankUp": "🎉 New rank: {rank}!",
-      "streak.treatEarned": "🦴 7 more days! Kuromame earned a treat.",
-      "streak.saved": "You missed {n} day(s), but Kuromame ate {n} treat(s) 🦴 and your streak is safe!",
+      "streak.treatHelp": "Every 7 days in a row earns a bone treat (max 2). Miss a day and Kuromame eats one to save your streak.",
+      "streak.rankUp": "New rank: {rank}!",
+      "streak.treatEarned": "7 more days! Kuromame earned a treat.",
+      "streak.saved": "You missed {n} day(s), but Kuromame ate {n} treat(s) and your streak is safe!",
       "rank.1": "First walk",
       "rank.3": "Puppy steps",
       "rank.7": "Good boy!",
@@ -428,6 +457,8 @@
       "form.meaning": "Meaning (in English)",
       "form.example": "Example sentence (optional)",
       "form.notes": "Notes (optional)",
+      "form.equiv": "In Japanese (optional, shown small on the back)",
+      "study.equivTitle": "The closest Japanese word",
       "form.cat": "Category",
       "form.add": "Add word",
       "form.update": "Save changes",
@@ -485,7 +516,7 @@
       "sync.done": "Synced ✓",
       "install.title": "Install on iPhone",
       "install.steps": "Open this page in Safari, tap the Share button (□↑), then “Add to Home Screen”. Kuromame will appear on your home screen and the app works offline.",
-      "install.done": "You're using the installed app. 🎉",
+      "install.done": "You're using the installed app.",
       "settings.backup": "Backup",
       "settings.backupHelp": "Download all your decks and progress as one file, then load it on another device or browser.",
       "settings.export": "Download backup",
@@ -504,7 +535,7 @@
       speak: "Play audio",
       speakSlow: "Play slowly",
       "ipa.title": "Pronunciation guide",
-      "ipa.open": "📖 Pronunciation guide",
+      "ipa.open": "Pronunciation guide",
       "ipa.intro": "The symbols between / / show how an English word sounds. Tap an example word to hear it.",
       "ipa.note": "Audio uses your device's built-in voice, so it plays whole example words rather than single sounds.",
       "ipa.inWord": "Sounds in “{w}”",
@@ -537,7 +568,7 @@
       "home.total": "語",
       "home.study": "学習",
       "home.edit": "編集",
-      "home.newDeck": "＋ 新しいデッキ",
+      "home.newDeck": "+ 新しいデッキ",
       "home.importFile": "デッキを読み込む",
       "home.importHelp": "友達からもらった .csv のデッキはここから読み込めます。",
       "home.focus": "ジャンルをしぼる",
@@ -553,16 +584,16 @@
       "streak.zero": "今日学習して連続記録をスタート！",
       "streak.best": "最高記録：{n}日",
       "streak.week": ["日", "月", "火", "水", "木", "金", "土"],
-      "streak.up": "🐾 {n}日連続でお散歩！",
+      "streak.up": "{n}日連続でお散歩！",
       "streak.unit": "日連続 クロマメとお散歩",
       "streak.doneToday": "今日のお散歩、完了！また明日ね。",
       "streak.waiting": "クロマメが玄関で今日のお散歩を待ってるよ…",
       "streak.next": "あと{d}日で「{rank}」",
       "streak.treats": "おやつ：",
-      "streak.treatHelp": "7日続けるごとに🦴おやつがもらえます（最大2個）。1日休んでも、クロマメがおやつを食べて記録を守ってくれます。",
-      "streak.rankUp": "🎉 ランクアップ：{rank}！",
-      "streak.treatEarned": "🦴 7日達成！クロマメがおやつをゲット。",
-      "streak.saved": "{n}日休んじゃったけど、クロマメがおやつを{n}個食べて記録を守ったよ🦴",
+      "streak.treatHelp": "7日続けるごとにほねのおやつがもらえます（最大2個）。1日休んでも、クロマメがおやつを食べて記録を守ってくれます。",
+      "streak.rankUp": "ランクアップ：{rank}！",
+      "streak.treatEarned": "7日達成！クロマメがおやつをゲット。",
+      "streak.saved": "{n}日休んじゃったけど、クロマメがおやつを{n}個食べて記録を守ったよ！",
       "rank.1": "はじめてのお散歩",
       "rank.3": "子犬の足あと",
       "rank.7": "いい子だね！",
@@ -607,6 +638,8 @@
       "form.meaning": "意味（日本語で）",
       "form.example": "例文（任意）",
       "form.notes": "メモ（任意）",
+      "form.equiv": "英語では（任意・裏面に小さく表示）",
+      "study.equivTitle": "いちばん近い英語",
       "form.cat": "ジャンル",
       "form.add": "追加する",
       "form.update": "変更を保存",
@@ -664,7 +697,7 @@
       "sync.done": "同期しました ✓",
       "install.title": "iPhoneにインストール",
       "install.steps": "Safariでこのページを開き、共有ボタン（□↑）→「ホーム画面に追加」をタップ。ホーム画面にクロマメが現れ、オフラインでも使えます。",
-      "install.done": "インストールしたアプリで使っています。🎉",
+      "install.done": "インストールしたアプリで使っています。",
       "settings.backup": "バックアップ",
       "settings.backupHelp": "デッキと学習記録をファイルに保存し、別の端末やブラウザで読み込めます。",
       "settings.export": "バックアップを保存",
@@ -683,7 +716,7 @@
       speak: "音声を再生",
       speakSlow: "ゆっくり再生",
       "ipa.title": "発音記号ガイド",
-      "ipa.open": "📖 発音記号ガイド",
+      "ipa.open": "発音記号ガイド",
       "ipa.intro": "/ / の中の記号は、英単語の発音を表します。例の単語をタップすると音声が聞けます。",
       "ipa.note": "音声は端末の読み上げ機能を使うため、記号ひとつではなく例の単語全体を再生します。",
       "ipa.inWord": "「{w}」の発音",
@@ -704,7 +737,8 @@
     return s;
   }
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const catLabel = (c) => (CAT_ICON[c] ? CAT_ICON[c] + " " : "") + t("cat." + c);
+  const catLabel = (c) => t("cat." + c);
+  const catHtml = (c) => (CAT_ICON[c] ? ico(CAT_ICON[c]) : "") + esc(t("cat." + c));
 
   // ---------- Mascot: Kuromame (クロマメ) ----------
   // The app's main character, a black shiba drawn from a photo of Yosuke's dog.
@@ -739,11 +773,11 @@
       '<path d="M23.5 36c-3.5-7-4-14-2-19c4 2.8 9 7.5 12.5 12z" fill="' + EAR + '"/>' +
       '<path d="M76.5 36c3.5-7 4-14 2-19c-4 2.8-9 7.5-12.5 12z" fill="' + EAR + '"/>' +
       // collar with a little tag
-      '<path d="M24 84q26 13 52 0l1.5 7.5q-27.5 14.5-55 0z" fill="#e2e84a" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M24 84q26 13 52 0l1.5 7.5q-27.5 14.5-55 0z" fill="#ff4f8b" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
       '<path d="M24.5 88.2q25.5 12.6 52.5 0" fill="none" stroke="' + INK + '" stroke-width="2"/>' +
       // head: wide and round
       '<path d="M50 22c24 0 41 14 41 35c0 19-18 30-41 30S9 76 9 57c0-21 17-35 41-35z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
-      '<circle cx="50" cy="95" r="4.2" fill="#ffcf3f" stroke="' + INK + '" stroke-width="2"/>' +
+      '<circle cx="50" cy="95" r="4.2" fill="#ffd1e1" stroke="' + INK + '" stroke-width="2"/>' +
       // white cheeks and muzzle (urajiro), puffy
       '<path d="M13 63c0-9 10-12 19-7.5c6-3.6 12-4.2 18-3c6-1.2 12-.6 18 3c9-4.5 19-1.5 19 7.5c0 14-15 23-37 23S13 77 13 63z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
       // eyebrow dots
@@ -756,6 +790,68 @@
       '<path d="M50 68v1.6" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>' +
       mouth + "</svg>";
   }
+
+  // Kuromame from the side, for walking. Legs, tail and body are animated with CSS
+  // (.walker.walking). opts.leash draws a pink leash up to the top-right corner.
+  function walker(size, opts) {
+    opts = opts || {};
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", PINK = "#ff4f8b";
+    const leg = (x, cls) =>
+      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 50px"><rect x="' + x + '" y="48" width="7" height="20" rx="3.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="' + (x + 1) + '" y="61" width="5" height="6" rx="2.5" fill="' + WHITE + '"/></g>';
+    return '<svg class="walker' + (opts.walking ? " walking" : "") + (opts.excited ? " excited" : "") + '" width="' + size + '" height="' + Math.round(size * 0.72) + '" viewBox="0 0 120 86" role="img" aria-label="Kuromame">' +
+      (opts.leash ? '<path class="leash" d="M126 -40 C 118 0, 104 30, 95 47" fill="none" stroke="' + PINK + '" stroke-width="3" stroke-linecap="round" pathLength="100"/>' : "") +
+      '<g class="w-body">' +
+      leg(30, "la") + leg(42, "lb") +
+      // curly tail
+      '<g class="tail" style="transform-origin:26px 36px"><path d="M27 38c-10 -2 -14 -12 -8 -19c6 -6 15 -2 13 5c-1 4 -6 5 -8 2" fill="none" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M27 38c-10 -2 -14 -12 -8 -19c6 -6 15 -2 13 5c-1 4 -6 5 -8 2" fill="none" stroke="' + FUR + '" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M18 22c3-4 9-4 12 0" fill="none" stroke="' + WHITE + '" stroke-width="2.4" stroke-linecap="round"/></g>' +
+      '<ellipse cx="56" cy="44" rx="32" ry="17" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/>' +
+      '<path d="M66 56q10 3 20-6q2 8-6 11q-8 2-14-5z" fill="' + WHITE + '"/>' +
+      leg(64, "lb") + leg(76, "la") +
+      // collar
+      '<path d="M80 34q8 10 16 6l2 6q-10 5-20-5z" fill="' + PINK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="95" cy="47" r="2.6" fill="#ffd1e1" stroke="' + INK + '" stroke-width="1.6"/>' +
+      '<g class="w-head" style="transform-origin:88px 34px">' +
+      // ears
+      '<path d="M78 18 L80 2 Q82 -1 85 2 L92 13z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M81 13 L82 5 L88 12z" fill="#d9a8b2"/>' +
+      '<path d="M93 13 L101 3 Q104 1 105 5 L104 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M97 12 L102 6 L102 15z" fill="#d9a8b2"/>' +
+      '<circle cx="91" cy="27" r="17" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/>' +
+      // muzzle + cheek
+      '<path d="M88 33c4-5 14-6 20-3c5 2 5 9 0 11c-7 3-17 2-21-2c-1-2-1-4 1-6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<ellipse cx="109" cy="31" rx="3.4" ry="2.8" fill="' + INK + '"/>' +
+      (opts.walking || opts.excited ? '<path d="M100 40q1 8 5 7q3-1 1-8z" fill="#ff8aa1" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' : "") +
+      '<ellipse cx="96" cy="20" rx="3" ry="2.2" fill="' + WHITE + '"/>' +
+      (opts.excited || opts.walking ? '<path d="M93 27q3.5-4.5 7 0" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>' : '<ellipse cx="97" cy="27" rx="2.6" ry="3" fill="#3b2219"/><circle cx="98" cy="25.8" r=".9" fill="#fff"/>') +
+      '<ellipse cx="94" cy="36" rx="4" ry="2.4" fill="#ff9fb3" opacity=".8"/>' +
+      "</g></g></svg>";
+  }
+  // The app's name, with "mame" in pink.
+  const wordmark = () => '<span class="wordmark" aria-label="mamemorise"><span class="wm-mame">mame</span><span class="wm-rest">morise</span></span>';
+
+  // Long words: shrink the font until the word fits on one line (iPhone screens).
+  function fitOneLine(root) {
+    (root || document).querySelectorAll(".fit1").forEach((el) => {
+      el.style.fontSize = "";
+      el.style.whiteSpace = "nowrap";
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      const min = Math.max(14, fs * 0.45);
+      if (el.scrollWidth > el.clientWidth + 1) {
+        fs = Math.max(min, Math.floor((fs * el.clientWidth) / el.scrollWidth));
+        el.style.fontSize = fs + "px";
+      }
+      let guard = 30;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > min && guard--) {
+        fs -= 1;
+        el.style.fontSize = fs + "px";
+      }
+      if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = "normal";
+    });
+  }
+  window.addEventListener("resize", () => fitOneLine());
 
   // ---------- UI helpers ----------
   const app = document.getElementById("app");
@@ -808,6 +904,8 @@
       b.setAttribute("aria-pressed", b.dataset.mode === settings.mode);
     });
     document.getElementById("brand-mascot").innerHTML = mascot("calm", 34);
+    document.getElementById("nav-rank").innerHTML = ico("trophy");
+    document.getElementById("nav-gear").innerHTML = ico("gear");
     renderStreakBadge();
   }
   document.getElementById("mode-switch").addEventListener("click", (e) => {
@@ -946,7 +1044,7 @@
       .map((r) =>
         r.length === 2
           ? { word: r[0], reading: "", meaning: r[1], example: "", notes: "", cat: "" }
-          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "" }
+          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "", equiv: r[7] || "" }
       )
       .filter((c) => c.meaning)
       .map((c) => {
@@ -959,9 +1057,13 @@
     s = String(s || "");
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  // The closest word in the other language (a quiet hint for bilinguals).
+  function equivOf(card, lang) {
+    return card.equiv || ((window.EQUIVALENTS || {})[lang] || {})[card.word] || "";
+  }
   function deckToCsv(deck) {
-    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation"].join(",")];
-    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron].map(csvCell).join(",")));
+    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation", "equivalent"].join(",")];
+    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron, equivOf(c, deck.lang)].map(csvCell).join(",")));
     return "﻿" + lines.join("\r\n") + "\r\n";
   }
 
@@ -1138,6 +1240,25 @@
     return { id: sessionId(target, kind), route: location.hash, date: todayStr(), mode: settings.mode, queue, done: 0, remembered: 0, total: queue.length, flipped: false, scheduling: kind === "due", reaction: null, streakUp: false };
   }
 
+  // Kuromame walks along the progress bar to where you are now.
+  function trailWalk(s) {
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
+    const from = s.shownPct == null ? pct : s.shownPct;
+    s.shownPct = pct;
+    if (from === pct) return;
+    const fill = app.querySelector(".trail .progress > div");
+    const dog = app.querySelector(".trail-dog");
+    const w = dog && dog.querySelector(".walker");
+    if (!fill || !dog || !w) return;
+    w.classList.add("walking");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fill.style.width = pct + "%";
+      dog.style.left = pct + "%";
+      dog.style.transform = "translateX(-" + pct + "%)";
+    }));
+    setTimeout(() => w.classList.remove("walking"), 1100);
+  }
+
   function renderStudy(target, kind) {
     if (target !== "all" && target !== "tough") {
       const d = findDeck(target);
@@ -1157,7 +1278,8 @@
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
     const bar =
       '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
-      '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
+      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(44) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
 
     if (!s.queue.length) {
@@ -1170,14 +1292,14 @@
         app.innerHTML = bar +
           '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
           '<div class="streak-card">' + walkCard(true) + "</div>" +
-          '<div class="row center"><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
+          '<div class="row center"><a class="btn" href="#/ranking">' + ico("trophy") + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
       }
       dropSession(settings.mode);
       session = null;
       return;
     }
 
-    const reaction = s.reaction ? '<div class="bubble bubble-' + s.reaction.mood + '">' + esc(s.reaction.text) + "</div>" : "";
+    const reaction = s.reaction ? '<div class="bubble bubble-' + s.reaction.mood + '">' + (s.reaction.icon ? ico(s.reaction.icon) : "") + esc(s.reaction.text) + "</div>" : "";
     const buddy = '<div class="buddy">' + mascot(s.reaction ? s.reaction.mood : s.flipped ? "think" : "calm", 64) + reaction + "</div>";
     s.reaction = null;
 
@@ -1185,18 +1307,20 @@
     const c = item.card;
     const lang = item.deck.lang;
     const isJa = lang === "ja";
-    const speakBtn = (what, icon, label) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(label || t("speak")) + '" title="' + esc(label || t("speak")) + '">' + (icon || "🔊") + "</button>";
+    const speakBtn = (what, icon, label) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(label || t("speak")) + '" title="' + esc(label || t("speak")) + '">' + (icon || ico("speaker")) + "</button>";
     const showReadingNow = c.reading && (s.flipped || !isJa || settings.readingOnFront);
 
-    let inner = '<span class="cat-tag">' + esc(catLabel(catOf(c, lang))) + "</span>" +
-      '<div class="word-wrap"><div class="word" lang="' + lang + '">' + esc(c.word) + "</div>" +
+    let inner = '<span class="cat-tag">' + catHtml(catOf(c, lang)) + "</span>" +
+      '<div class="word-wrap"><div class="word fit1" lang="' + lang + '">' + esc(c.word) + "</div>" +
       (isJa ? "" : '<a class="pron" id="pron" href="#/ipa/' + encodeURIComponent(c.word) + '" title="' + esc(t("ipa.what")) + '"><span id="pron-text">' + esc(c.pron || "") + '</span> <span class="pron-help">?</span></a>') +
       (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") +
-      '<div class="speak-row">' + speakBtn("word") + (isJa ? "" : speakBtn("slow", "🐢", t("speakSlow"))) + "</div></div>";
+      '<div class="speak-row">' + speakBtn("word") + (isJa ? "" : speakBtn("slow", ico("turtle"), t("speakSlow"))) + "</div></div>";
     if (s.flipped) {
       inner += '<div class="answer" lang="' + lang + '"><div class="meaning">' + ruby(c.meaning) + "</div>";
       if (c.example) inner += '<div class="example"><span class="tag">' + esc(t("study.example")) + "</span> " + ruby(c.example) + " " + speakBtn("example") + "</div>";
       if (c.notes) inner += '<div class="notes"><span class="tag">' + esc(t("study.notes")) + "</span> " + ruby(c.notes) + "</div>";
+      const eq = equivOf(c, lang);
+      if (eq) inner += '<div class="equiv" title="' + esc(t("study.equivTitle")) + '"><span class="equiv-lab">' + (isJa ? "EN" : "JP") + '</span><span lang="' + (isJa ? "en" : "ja") + '">' + esc(eq) + "</span></div>";
       inner += "</div>";
     } else {
       inner += '<div class="tap-hint">' + esc(t("study.tap")) + "</div>";
@@ -1210,12 +1334,14 @@
       const nextBad = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, false))) + "</small>" : "";
       const nextGood = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, true))) + "</small>" : "";
       controls = '<div class="grades">' +
-        '<button type="button" class="g-forgot" data-grade="0"><span class="g-emoji">😵</span><span class="g-label">' + esc(t("study.forgot")) + "</span>" + nextBad + '<span class="kbd">1</span></button>' +
-        '<button type="button" class="g-remembered" data-grade="1"><span class="g-emoji">😎</span><span class="g-label">' + esc(t("study.remembered")) + "</span>" + nextGood + '<span class="kbd">2</span></button>' +
+        '<button type="button" class="g-forgot" data-grade="0"><span class="g-emoji">' + mascot("oops", 40) + '</span><span class="g-label">' + esc(t("study.forgot")) + "</span>" + nextBad + '<span class="kbd">1</span></button>' +
+        '<button type="button" class="g-remembered" data-grade="1"><span class="g-emoji">' + mascot("happy", 40) + '</span><span class="g-label">' + esc(t("study.remembered")) + "</span>" + nextGood + '<span class="kbd">2</span></button>' +
         "</div>";
     }
 
     app.innerHTML = bar + buddy + '<div class="flashcard' + (s.flipped ? " flipped" : "") + '" id="card">' + inner + "</div>" + controls;
+    fitOneLine(app);
+    trailWalk(s);
 
     const say = (what) => {
       if (what === "word") speak(isJa && c.reading ? c.reading : c.word, lang);
@@ -1283,6 +1409,7 @@
       s.reaction = streakUp
         ? {
             mood: "happy",
+            icon: streakUp.rankUp >= 0 ? "party" : streakUp.treat ? "bone" : "paw",
             text: streakUp.rankUp >= 0 ? t("streak.rankUp", { rank: rankName(streakUp.rankUp) }) : streakUp.treat ? t("streak.treatEarned") : t("streak.up", { n: currentStreak() }),
           }
         : remembered
@@ -1334,7 +1461,7 @@
       '<div class="hero-count">' + esc(dueTotal ? t("home.todayCount", { n: dueTotal }) : t("home.nothing")) + "</div></div></div>" +
       '<div class="cats-label muted small">' + esc(t("home.focus")) + '</div><div class="cats">' +
       ["all"].concat(CATEGORIES).filter((k) => k === "all" || catCounts[k]).map((k) =>
-        '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + esc(k === "all" ? t("cat.all") : catLabel(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
+        '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + (k === "all" ? esc(t("cat.all")) : catHtml(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
       ).join("") + "</div>" +
       '<div class="row hero-actions">' +
       (resume ? '<a class="btn btn-primary btn-big" href="#/resume">' + esc(t("home.continue", { n: resume.keys.length })) + " →</a>" : "") +
@@ -1342,8 +1469,8 @@
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
     html += '<section class="walk-wrap">' + walkCard(false) + "</section>";
-    html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a>" +
-      (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + esc(t("ipa.open")) + "</a>" : "") + "</div>";
+    html += '<div class="quick row"><a class="btn btn-add" href="#/add">' + ico("plus") + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">' + ico("trophy") + esc(t("nav.ranking")) + "</a>" +
+      (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + ico("book") + esc(t("ipa.open")) + "</a>" : "") + "</div>";
     html += "<h2>" + esc(t("home.decks")) + '</h2><div class="deck-list">' + ds.map((d) => {
       const c = deckCounts(d, false);
       return '<div class="deck"><div class="deck-info"><div class="deck-name">' + esc(d.name) + "</div>" +
@@ -1394,6 +1521,7 @@
       '<label for="f-meaning">' + esc(t("form.meaning")) + '</label><textarea id="f-meaning" lang="' + lang + '" rows="2"></textarea>' +
       '<label for="f-example">' + esc(t("form.example")) + '</label><input type="text" id="f-example" lang="' + lang + '" autocomplete="off">' +
       (isJa ? '<div class="help">漢字の後ろに [ ] でふりがなを付けられます：曖昧[あいまい]</div>' : "") +
+      '<label for="f-equiv">' + esc(t("form.equiv")) + '</label><input type="text" id="f-equiv" lang="' + (isJa ? "en" : "ja") + '" autocomplete="off" placeholder="' + (isJa ? "vague, ambiguous" : "曖昧な") + '">' +
       '<div class="grid2"><div><label for="f-notes">' + esc(t("form.notes")) + '</label><input type="text" id="f-notes" lang="' + lang + '" autocomplete="off"></div>' +
       '<div><label for="f-cat">' + esc(t("form.cat")) + '</label><select id="f-cat"><option value="">' + esc(t("cat.auto")) + "</option>" +
       CATEGORIES.map((k) => '<option value="' + k + '">' + esc(catLabel(k)) + "</option>").join("") + "</select></div></div>" +
@@ -1403,6 +1531,7 @@
     const $ = (id) => document.getElementById(id);
     const fields = { word: $("f-word"), reading: $("f-reading"), meaning: $("f-meaning"), example: $("f-example"), notes: $("f-notes") };
     if ($("f-pron")) fields.pron = $("f-pron");
+    fields.equiv = $("f-equiv");
     const catSel = $("f-cat");
     const title = $("form-title");
     const origTitle = title.textContent;
@@ -1485,7 +1614,7 @@
     function rows() {
       return deck.cards.map((c) =>
         '<tr><td class="w-cell" lang="' + deck.lang + '"><strong>' + esc(c.word) + "</strong>" + (c.pron ? '<div class="help">' + esc(c.pron) + "</div>" : "") + (c.reading ? '<div class="help">' + esc(c.reading) + "</div>" : "") +
-        '</td><td lang="' + deck.lang + '">' + esc(plainKanji(c.meaning)) + '<div class="help">' + esc(catLabel(catOf(c, deck.lang))) + "</div></td>" +
+        '</td><td lang="' + deck.lang + '">' + esc(plainKanji(c.meaning)) + '<div class="help">' + catHtml(catOf(c, deck.lang)) + "</div></td>" +
         '<td class="actions"><button type="button" data-edit="' + esc(c.id) + '">' + esc(t("deck.edit")) + '</button> <button type="button" class="btn-danger" data-del="' + esc(c.id) + '">' + esc(t("deck.del")) + "</button></td></tr>"
       ).join("");
     }
@@ -1586,10 +1715,10 @@
     } else {
       html += '<div class="row" style="margin-bottom:12px"><a class="btn btn-primary" href="#/practice/tough">' + esc(t("rank.practice", { n: Math.min(20, list.length) })) + "</a></div>";
       html += '<ol class="rank">' + list.slice(0, 50).map((x, i) => {
-        const medal = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+        const medal = i < 3 ? ico("medal" + (i + 1), "medal") : String(i + 1);
         const pct = Math.round((x.p.forgot / x.p.reviews) * 100);
         return '<li><span class="rank-no">' + medal + '</span><div class="rank-main"><div><strong lang="' + x.deck.lang + '">' + esc(x.card.word) + "</strong>" +
-          (x.card.reading ? ' <span class="muted small">' + esc(x.card.reading) + "</span>" : "") + ' <span class="muted small">· ' + esc(catLabel(catOf(x.card, x.deck.lang))) + "</span></div>" +
+          (x.card.reading ? ' <span class="muted small">' + esc(x.card.reading) + "</span>" : "") + ' <span class="muted small">· ' + catHtml(catOf(x.card, x.deck.lang)) + "</span></div>" +
           '<div class="bar"><div style="width:' + pct + '%"></div></div><div class="muted small">' + esc(t("rank.forgot", { f: x.p.forgot, n: x.p.reviews })) + "</div></div></li>";
       }).join("") + "</ol>";
     }
@@ -1887,8 +2016,8 @@
       '<div class="add-head">' + mascot("think", 64) + "<div><h1>" + esc(t("ipa.title")) + '</h1><p class="muted">' + esc(t("ipa.intro")) + "</p></div></div>";
     if (card && card.pron) {
       const toks = ipaTokens(card.pron).filter((tk) => tk.i >= 0 && IPA[tk.i].kind !== "mark" || tk.text === "ˈ" || tk.text === "ˌ");
-      html += '<div class="panel ipa-word"><div class="ipa-word-top"><div><div class="word small-word" lang="en">' + esc(card.word) + '</div><div class="pron big-pron">' + esc(card.pron) + "</div></div>" +
-        '<button class="speak" type="button" data-say="' + esc(card.word) + '">🔊</button><button class="speak" type="button" data-say="' + esc(card.word) + '" data-slow="1">🐢</button></div>' +
+      html += '<div class="panel ipa-word"><div class="ipa-word-top"><div><div class="word small-word fit1" lang="en">' + esc(card.word) + '</div><div class="pron big-pron">' + esc(card.pron) + "</div></div>" +
+        '<button class="speak" type="button" data-say="' + esc(card.word) + '">' + ico("speaker") + '</button><button class="speak" type="button" data-say="' + esc(card.word) + '" data-slow="1">' + ico("turtle") + "</button></div>" +
         "<h2>" + esc(t("ipa.inWord", { w: card.word })) + '</h2><div class="ipa-chips">' +
         toks.map((tk) => '<button type="button" class="ipa-chip" data-jump="' + tk.i + '">' + esc(tk.text) + "</button>").join("") +
         '</div><p class="help">' + esc(t("ipa.tapHint")) + "</p></div>";
@@ -1896,7 +2025,7 @@
     ["vowel", "diphthong", "consonant", "mark"].forEach((kind) => {
       html += "<h2>" + esc(t("ipa." + kind)) + '</h2><div class="ipa-list">' + IPA.map((g, i) => (g.kind !== kind ? "" :
         '<div class="ipa-item" id="ipa-' + i + '"><div class="ipa-sym">' + esc(g.sym) + "</div>" +
-        '<div class="ipa-body"><div class="ipa-ex">' + g.ex.map((ex) => '<button type="button" class="ipa-exbtn" data-say="' + esc(exPlain(ex)) + '">🔊 <span>' + exHtml(ex) + "</span></button>").join("") + "</div>" +
+        '<div class="ipa-body"><div class="ipa-ex">' + g.ex.map((ex) => '<button type="button" class="ipa-exbtn" data-say="' + esc(exPlain(ex)) + '">' + ico("speaker") + '<span>' + exHtml(ex) + "</span></button>").join("") + "</div>" +
         '<div class="ipa-tip" lang="en">' + esc(g.en) + '</div><div class="ipa-tip ja" lang="ja">' + esc(g.ja) + "</div>" +
         (g.alt && g.alt.length ? '<div class="help">= ' + g.alt.map(esc).join("  ") + "</div>" : "") + "</div></div>"
       )).join("") + "</div>";
@@ -1993,18 +2122,19 @@
       const en = x.deck.lang === "en";
       word = '<div class="wfy panel">' +
         '<div class="wfy-label">' + esc(t("start.wordForYou")) + "</div>" +
-        '<div class="wfy-word">' + esc(c.word) + "</div>" +
+        '<div class="wfy-word fit1">' + esc(c.word) + "</div>" +
         (en ? (c.pron ? '<div class="wfy-sub pron">' + esc(c.pron) + "</div>" : "") : c.reading && c.reading !== c.word ? '<div class="wfy-sub">' + esc(c.reading) + "</div>" : "") +
         '<div class="wfy-meaning">' + ruby(c.meaning) + "</div>" +
+        (equivOf(c, x.deck.lang) ? '<div class="equiv"><span class="equiv-lab">' + (en ? "JP" : "EN") + "</span><span>" + esc(equivOf(c, x.deck.lang)) + "</span></div>" : "") +
         '<div class="wfy-kuro">' + mascot("happy", 40) + '<p lang="' + x.deck.lang + '">' + markWord(x.sentence, c.word) + "</p></div>" +
-        '<div class="row center wfy-actions"><button type="button" id="start-say" class="btn">🔊 ' + esc(t("start.listen")) + '</button>' +
+        '<div class="row center wfy-actions"><button type="button" id="start-say" class="btn">' + ico("speaker") + esc(t("start.listen")) + '</button>' +
         '<button type="button" id="start-next" class="btn">↻ ' + esc(t("start.another")) + "</button></div></div>";
     }
     startEl.innerHTML = '<div class="start-inner">' +
       '<div class="mode-switch start-mode" role="group" aria-label="Mode"><button type="button" data-m="ja"' + (settings.mode === "ja" ? ' class="on"' : "") + '>日本語</button><button type="button" data-m="en"' + (settings.mode === "en" ? ' class="on"' : "") + ">English</button></div>" +
-      '<div class="start-hero">' + mascot("happy", 120) + '<h1>mamemorise</h1><div class="muted">' + esc(t("start.tagline")) + "</div></div>" +
-      (treatNews ? '<div class="start-note">' + esc(t("streak.saved", { n: treatNews })) + "</div>" : "") +
-      '<div class="start-streak' + (done ? " done" : "") + '">🐾 <b>' + n + "</b> " + esc(t("streak.unit", { n })) + " · " + esc(done ? t("streak.doneToday") : n ? t("start.keepItUp") : t("streak.zero")) + "</div>" +
+      '<div class="start-hero"><div class="start-halo">' + mascot("happy", 116) + "</div><h1 class=\"start-title fit1\">" + wordmark() + '</h1><div class="start-tag">' + esc(t("start.tagline")) + "</div></div>" +
+      (treatNews ? '<div class="start-note">' + ico("bone") + esc(t("streak.saved", { n: treatNews })) + "</div>" : "") +
+      '<div class="start-streak' + (done ? " done" : "") + '">' + ico("paw") + ' <b>' + n + "</b> " + esc(t("streak.unit", { n })) + " · " + esc(done ? t("streak.doneToday") : n ? t("start.keepItUp") : t("streak.zero")) + "</div>" +
       word +
       '<button type="button" id="start-go" class="btn btn-primary btn-big start-go">' + esc(t("start.go")) + " →</button>" +
       '<button type="button" id="start-close" class="linkish">' + esc(t("start.browse")) + "</button></div>";
@@ -2025,6 +2155,7 @@
         showStart(true);
       }
     }));
+    fitOneLine(startEl);
     const go = startEl.querySelector("#start-go");
     if (go) go.focus();
   }
@@ -2054,6 +2185,7 @@
     else if (h === "#/settings") renderSettings();
     else renderHome();
     document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
+    fitOneLine(app);
   }
   window.addEventListener("hashchange", () => {
     session = null;
@@ -2061,6 +2193,7 @@
     window.scrollTo(0, 0);
   });
 
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitOneLine());
   settleStreak();
   applyChrome();
   render();

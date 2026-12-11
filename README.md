@@ -14,6 +14,7 @@ Flashcards for Japanese–English bilinguals who want to **keep both languages s
 - **Start screen with a "Word for you" 🐕:** every time you open the app, Kuromame greets you with a word picked for you (words you keep forgetting come up most) and an example sentence starring Kuromame. Tap **Start learning with Kuromame** to jump straight into today's cards.
 - **Walk streak with Kuromame 🐾:** study at least one word a day to keep your walk going. You earn ranks (First walk → Puppy steps → Good boy! → … → Kuromame's hero), see a 4-week paw-print calendar, and every 7 days in a row earns a 🦴 treat (max 2). Miss a day and Kuromame eats a treat to save your streak.
 - **About 1,000 starter words:** each language has a 100-word starter deck plus Business, Feelings & people, Thinking & logic, and Idioms decks (about 100 words each; English words come with IPA pronunciation). New words per day are shared across all decks of a language (20 by default).
+- **Quiet bilingual hint:** after you flip a card, the closest word in your other language appears in small grey text (English on Japanese cards, Japanese on English cards), so the two words link up in your mind without taking over. You can set it for your own words too.
 - **100-word templates** for each language to try the app with.
 - Furigana with `漢字[かんじ]`, 🔊 audio, decks you can share as `.csv`, and backup/restore in Settings.
 - **Works offline** and installs on iPhone like an app.
@@ -91,6 +92,7 @@ ubiquitous,adj.,Found everywhere.,Smartphones are ubiquitous.,,daily
 | `js/app.js` | All of the app's logic |
 | `js/starter-decks.js` | The two 100-word templates, their categories and English pronunciation |
 | `js/decks/*.js` | Extra starter decks (business, feelings, thinking, idioms) for each language; add a file here and a `<script>` tag in `index.html` to ship more |
+| `js/equivalents.js` | The other-language equivalent of every starter word |
 | `js/kuromame-words.js` | Kuromame example sentences for the "Word for you" start screen |
 | `js/ipa.js` | The pronunciation-symbol guide |
 | `js/sync.js`, `js/sync-config.js` | Sync between devices |
