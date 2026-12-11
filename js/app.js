@@ -65,7 +65,7 @@
   const CATEGORIES = ["business", "feelings", "thinking", "idioms", "daily"];
   const CAT_ICON = { business: "briefcase", feelings: "heart", thinking: "brain", idioms: "idioms", daily: "house" };
   // ---------- Icons: hand-drawn style, in Kuromame's colours (replace emoji) ----------
-  const ICO_INK = "#161618", ICO_PINK = "#ff4f8b", ICO_SOFT = "#ffd1e1", ICO_GREY = "#8a8a90";
+  const ICO_INK = "#161618", ICO_PINK = "#f2729c", ICO_SOFT = "#fbd5e2", ICO_GREY = "#8a8a90";
   const ICONS = {
     paw: '<ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.4" rx="2.1" ry="2.7" fill="currentColor" transform="rotate(-20 5.6 10.4)"/><ellipse cx="9.6" cy="6.6" rx="2.1" ry="2.8" fill="currentColor"/><ellipse cx="14.4" cy="6.6" rx="2.1" ry="2.8" fill="currentColor"/><ellipse cx="18.4" cy="10.4" rx="2.1" ry="2.7" fill="currentColor" transform="rotate(20 18.4 10.4)"/>',
     bone: '<path d="M7 9.2 L17 9.2 A3 3 0 1 1 19.6 13.8 A3 3 0 1 1 17 18.4 L7 18.4 A3 3 0 1 1 4.4 13.8 A3 3 0 1 1 7 9.2z" transform="rotate(-25 12 13.8) translate(0 -2)" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -320,7 +320,7 @@
     const labels = t("streak.week");
     const saved = stats.saved || [];
     const days = stats.days || [];
-    const STAR = '<svg class="pc-star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.4 5.1l5.6.6l-4.2 3.8l1.2 5.5L10 14l-5 2.8l1.2-5.5L2 7.5l5.6-.6z" fill="#ff4f8b" stroke="#161618" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    const STAR = '<svg class="pc-star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.4 5.1l5.6.6l-4.2 3.8l1.2 5.5L10 14l-5 2.8l1.2-5.5L2 7.5l5.6-.6z" fill="#f2729c" stroke="#161618" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     let cal = '<div class="paws">';
     let run = 0, walkedCount = 0;
     for (let i = 27; i >= 0; i--) {
@@ -871,7 +871,7 @@
   // and his happy face turned towards you. Legs, tail and leash move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#ff4f8b";
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#f2729c";
     const leg = (x, cls) =>
       '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 66px">' +
       '<path d="M' + x + ' 64h7.4v12q0 4.6-3.7 4.6t-3.7-4.6z" fill="' + TAN + '" stroke="' + INK + '" stroke-width="1.8"/>' +
@@ -902,11 +902,11 @@
   function logoMark(size) {
     return '<svg class="logo-mark" width="' + size + '" height="' + size + '" viewBox="0 0 40 40" aria-hidden="true">' +
       '<circle cx="20" cy="20" r="19" fill="#161618"/>' +
-      '<path d="M20 19.5c4.6 0 8.2 3.6 8.2 7.2c0 2.9-2.3 4.3-4.6 4.3c-1.5 0-2.4-.8-3.6-.8s-2.1.8-3.6.8c-2.3 0-4.6-1.4-4.6-4.3c0-3.6 3.6-7.2 8.2-7.2z" fill="#ff4f8b"/>' +
-      '<ellipse cx="11.3" cy="16.6" rx="2.5" ry="3.2" transform="rotate(-24 11.3 16.6)" fill="#ff4f8b"/>' +
-      '<ellipse cx="16.4" cy="11.6" rx="2.5" ry="3.4" transform="rotate(-8 16.4 11.6)" fill="#ff4f8b"/>' +
-      '<ellipse cx="23.6" cy="11.6" rx="2.5" ry="3.4" transform="rotate(8 23.6 11.6)" fill="#ff4f8b"/>' +
-      '<ellipse cx="28.7" cy="16.6" rx="2.5" ry="3.2" transform="rotate(24 28.7 16.6)" fill="#ff4f8b"/>' +
+      '<path d="M20 19.5c4.6 0 8.2 3.6 8.2 7.2c0 2.9-2.3 4.3-4.6 4.3c-1.5 0-2.4-.8-3.6-.8s-2.1.8-3.6.8c-2.3 0-4.6-1.4-4.6-4.3c0-3.6 3.6-7.2 8.2-7.2z" fill="#f2729c"/>' +
+      '<ellipse cx="11.3" cy="16.6" rx="2.5" ry="3.2" transform="rotate(-24 11.3 16.6)" fill="#f2729c"/>' +
+      '<ellipse cx="16.4" cy="11.6" rx="2.5" ry="3.4" transform="rotate(-8 16.4 11.6)" fill="#f2729c"/>' +
+      '<ellipse cx="23.6" cy="11.6" rx="2.5" ry="3.4" transform="rotate(8 23.6 11.6)" fill="#f2729c"/>' +
+      '<ellipse cx="28.7" cy="16.6" rx="2.5" ry="3.2" transform="rotate(24 28.7 16.6)" fill="#f2729c"/>' +
       "</svg>";
   }
   const wordmark = () => '<span class="wordmark" aria-label="mamemorise"><span class="wm-mame">mame</span><span class="wm-rest">morise</span></span>';
@@ -1937,7 +1937,7 @@
       '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="' + path + '" fill="none" stroke="#e2dccf" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
       '<path d="' + path + '" fill="none" stroke="#c9c0ae" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-      (donePath.indexOf("C") > 0 ? '<path d="' + donePath + '" fill="none" stroke="#ff4f8b" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : "") +
+      (donePath.indexOf("C") > 0 ? '<path d="' + donePath + '" fill="none" stroke="#3e8e7c" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : "") +
       "</svg>" + deco + nodes + "</div>";
     const here = app.querySelector(".stop.s-current");
     if (here && here.scrollIntoView) setTimeout(() => here.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
