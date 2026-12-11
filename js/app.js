@@ -933,7 +933,7 @@
   // and his happy face turned towards you. Legs and tail move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", TAN_FAR = "#c09066"; const LEG = "#9a6a45", LEG_FAR = "#7a5236";
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", TAN_FAR = "#c09066"; const LEG = "#2a2a30", LEG_FAR = "#1f1f24";
     // Stubby cartoon legs tucked under the body; the far pair is a shade darker for depth.
     const leg = (x, cls, far) =>
       '<g class="leg ' + cls + '" style="transform-origin:' + (x + 4) + 'px 64px">' +
