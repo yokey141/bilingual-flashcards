@@ -830,7 +830,20 @@
       "</g></g></svg>";
   }
   // The app's name, with "mame" in pink.
+  // Logo: a pink paw in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
+  // next to a clean lowercase wordmark.
+  function logoMark(size) {
+    return '<svg class="logo-mark" width="' + size + '" height="' + size + '" viewBox="0 0 40 40" aria-hidden="true">' +
+      '<circle cx="20" cy="20" r="19" fill="#161618"/>' +
+      '<path d="M20 19.5c4.6 0 8.2 3.6 8.2 7.2c0 2.9-2.3 4.3-4.6 4.3c-1.5 0-2.4-.8-3.6-.8s-2.1.8-3.6.8c-2.3 0-4.6-1.4-4.6-4.3c0-3.6 3.6-7.2 8.2-7.2z" fill="#ff4f8b"/>' +
+      '<ellipse cx="11.3" cy="16.6" rx="2.5" ry="3.2" transform="rotate(-24 11.3 16.6)" fill="#ff4f8b"/>' +
+      '<ellipse cx="16.4" cy="11.6" rx="2.5" ry="3.4" transform="rotate(-8 16.4 11.6)" fill="#ff4f8b"/>' +
+      '<ellipse cx="23.6" cy="11.6" rx="2.5" ry="3.4" transform="rotate(8 23.6 11.6)" fill="#ff4f8b"/>' +
+      '<ellipse cx="28.7" cy="16.6" rx="2.5" ry="3.2" transform="rotate(24 28.7 16.6)" fill="#ff4f8b"/>' +
+      "</svg>";
+  }
   const wordmark = () => '<span class="wordmark" aria-label="mamemorise"><span class="wm-mame">mame</span><span class="wm-rest">morise</span></span>';
+  const logo = (size) => '<span class="logo">' + logoMark(size) + wordmark() + "</span>";
 
   // Long words: shrink the font until the word fits on one line (iPhone screens).
   function fitOneLine(root) {
@@ -903,7 +916,7 @@
       b.classList.toggle("on", b.dataset.mode === settings.mode);
       b.setAttribute("aria-pressed", b.dataset.mode === settings.mode);
     });
-    document.getElementById("brand-mascot").innerHTML = mascot("calm", 34);
+    document.getElementById("brand-mascot").innerHTML = logoMark(34);
     document.getElementById("nav-rank").innerHTML = ico("trophy");
     document.getElementById("nav-gear").innerHTML = ico("gear");
     renderStreakBadge();
@@ -2132,7 +2145,7 @@
     }
     startEl.innerHTML = '<div class="start-inner">' +
       '<div class="mode-switch start-mode" role="group" aria-label="Mode"><button type="button" data-m="ja"' + (settings.mode === "ja" ? ' class="on"' : "") + '>日本語</button><button type="button" data-m="en"' + (settings.mode === "en" ? ' class="on"' : "") + ">English</button></div>" +
-      '<div class="start-hero"><div class="start-halo">' + mascot("happy", 116) + "</div><h1 class=\"start-title fit1\">" + wordmark() + '</h1><div class="start-tag">' + esc(t("start.tagline")) + "</div></div>" +
+      '<div class="start-hero"><div class="start-halo">' + mascot("happy", 116) + "</div><h1 class=\"start-title\">" + logo(44) + '</h1><div class="start-tag">' + esc(t("start.tagline")) + "</div></div>" +
       (treatNews ? '<div class="start-note">' + ico("bone") + esc(t("streak.saved", { n: treatNews })) + "</div>" : "") +
       '<div class="start-streak' + (done ? " done" : "") + '">' + ico("paw") + ' <b>' + n + "</b> " + esc(t("streak.unit", { n })) + " · " + esc(done ? t("streak.doneToday") : n ? t("start.keepItUp") : t("streak.zero")) + "</div>" +
       word +
