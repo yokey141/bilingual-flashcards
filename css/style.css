@@ -19,7 +19,8 @@
   --bad: #8a8a90;
   --radius: 18px;
   --pop: 4px 4px 0 var(--ink);
-  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  font-family: "Quicksand", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  font-weight: 600;
   color: var(--ink);
   background: var(--bg);
 }
@@ -347,7 +348,7 @@ body.start-open { overflow: hidden; }
 /* ---------- Logo: paw mark + wordmark ---------- */
 .logo { display: inline-flex; align-items: center; gap: 0.32em; }
 .logo-mark { display: block; flex: none; }
-.wordmark { font-family: "Outfit", "M PLUS Rounded 1c", system-ui, sans-serif; font-weight: 600; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
+.wordmark { font-family: "Quicksand", "M PLUS Rounded 1c", system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .wm-mame { color: var(--pink); }
 .brand-text .wordmark { font-size: 1.45rem; }
 .topbar .wm-rest { color: #fff; }
@@ -360,7 +361,7 @@ body.start-open { overflow: hidden; }
 .start-halo svg { animation: none; }
 .start-hero h1 { margin: 20px 0 6px; font-size: clamp(2.3rem, 10.5vw, 3.4rem); text-align: center; }
 .start-hero h1 .logo-mark { width: 1em; height: 1em; }
-.start-hero h1 .wordmark { font-weight: 600; }
+.start-hero h1 .wordmark { font-weight: 700; }
 .start-hero h1 .wm-rest { color: #fff; }
 .start-hero h1 .wm-mame { color: var(--pink); }
 .start-tag { color: #d6d6da; font-size: 0.95rem; }
