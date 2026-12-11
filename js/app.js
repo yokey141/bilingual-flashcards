@@ -871,14 +871,20 @@
   function mascotFace(mood) {
     const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", IRIS = "#3b2219", TONGUE = "#ff8aa1",
       CREAM = "#efdcbf", TAN = "#d9ad7c", BEIGE = "#dcc7a1";
+    // Small calm eyes with a light rim and a warm brown iris, so they stand out from his black fur
     const eye = (x, y, up) =>
-      '<ellipse cx="' + x + '" cy="' + (y + 0.5) + '" rx="4.2" ry="4.6" fill="' + IRIS + '"/>' +
-      '<circle cx="' + (x + 1.4) + '" cy="' + (y - (up ? 1.8 : 1.1)) + '" r="1.3" fill="#fff"/>';
+      '<ellipse cx="' + x + '" cy="' + (y + 0.5) + '" rx="5.4" ry="5.8" fill="' + CREAM + '"/>' +
+      '<ellipse cx="' + x + '" cy="' + (y + 0.5) + '" rx="4.2" ry="4.6" fill="#7a4a2c"/>' +
+      '<ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="2.5" ry="2.9" fill="' + IRIS + '"/>' +
+      '<circle cx="' + (x + 1.5) + '" cy="' + (y - (up ? 1.8 : 1.1)) + '" r="1.4" fill="#fff"/>';
+    const lineEyes = (d, w) =>
+      '<path d="' + d + '" fill="none" stroke="' + CREAM + '" stroke-width="' + (w + 3.4) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
     const eyes = {
       calm: eye(36, 54) + eye(64, 54),
       think: eye(36, 53, true) + eye(64, 53, true),
-      happy: '<path d="M29.5 56q6.5-8 13 0M57.5 56q6.5-8 13 0" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>',
-      oops: '<path d="M31 50.5l8 4l-8 4M69 50.5l-8 4l8 4" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      happy: lineEyes("M29.5 56q6.5-8 13 0M57.5 56q6.5-8 13 0", 3.4),
+      oops: lineEyes("M31 50.5l8 4l-8 4M69 50.5l-8 4l8 4", 3.2),
     }[mood] || "";
     const mouth = {
       calm: '<path d="M44 70.5q3 3.2 6 0.3q3 2.9 6-0.3" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
