@@ -933,11 +933,11 @@
   // and his happy face turned towards you. Legs and tail move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", TAN_FAR = "#c09066";
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", TAN_FAR = "#c09066"; const LEG = "#2a2a30", LEG_FAR = "#1f1f24";
     // Stubby cartoon legs tucked under the body; the far pair is a shade darker for depth.
     const leg = (x, cls, far) =>
       '<g class="leg ' + cls + '" style="transform-origin:' + (x + 4) + 'px 64px">' +
-      '<path d="M' + x + ' 60h8v14.5a4 4 0 0 1-8 0z" fill="' + (far ? TAN_FAR : TAN) + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<path d="M' + x + ' 60h8v14.5a4 4 0 0 1-8 0z" fill="' + (far ? LEG_FAR : LEG) + '" stroke="' + INK + '" stroke-width="1.8"/>' +
       '<ellipse cx="' + (x + 4) + '" cy="78.6" rx="5.2" ry="3" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
     return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
       '<g class="w-body">' +
@@ -946,11 +946,16 @@
       // short, fluffy tail pointing straight up
       '<g class="tail" style="transform-origin:34px 54px">' +
       '<path d="M30.5 54 C 29 48, 29 44, 30.5 39 Q 33.8 34.5 37 39 C 38.2 44, 38 49, 37.5 54z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M35.5 52 C 35.8 48, 35.8 44, 35 41" fill="none" stroke="' + TAN + '" stroke-width="2" stroke-linecap="round"/></g>' +
+      '</g>' +
       // small round body
-      '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
-      '<path d="M57 68.5c6 0 12-2 14-7c1 5-3 8.5-9 9c-2 0-4-.6-5-2z" fill="' + WHITE + '"/>' +
-      // head: the same happy face, sitting low on the body (no separate neck), chibi size, no harness
+      '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '"/>' +
+      // shiba white: a white chest bib and a little belly (clipped to the body), with a soft cream edge
+      '<clipPath id="wk-body"><path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z"/></clipPath>' +
+      '<g clip-path="url(#wk-body)">' +
+      '<path d="M40 74C46 67 54 64.5 58 60C62 54 68 51 76 51V74z" fill="#efe3cf"/>' +
+      '<path d="M42 74C48 68.5 55 66 59.5 61.5C63 56 69 53 76 53V74z" fill="' + WHITE + '"/></g>' +
+      '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
+      // head: the same happy face, sitting low on the body (no separate neck), chibi size, no collar
       '<g class="w-head"><g transform="translate(51 19) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
