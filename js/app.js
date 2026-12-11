@@ -457,6 +457,8 @@
       "form.meaning": "Meaning (in English)",
       "form.example": "Example sentence (optional)",
       "form.notes": "Notes (optional)",
+      "form.equiv": "In Japanese (optional, shown small on the back)",
+      "study.equivTitle": "The closest Japanese word",
       "form.cat": "Category",
       "form.add": "Add word",
       "form.update": "Save changes",
@@ -636,6 +638,8 @@
       "form.meaning": "意味（日本語で）",
       "form.example": "例文（任意）",
       "form.notes": "メモ（任意）",
+      "form.equiv": "英語では（任意・裏面に小さく表示）",
+      "study.equivTitle": "いちばん近い英語",
       "form.cat": "ジャンル",
       "form.add": "追加する",
       "form.update": "変更を保存",
@@ -1040,7 +1044,7 @@
       .map((r) =>
         r.length === 2
           ? { word: r[0], reading: "", meaning: r[1], example: "", notes: "", cat: "" }
-          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "" }
+          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "", equiv: r[7] || "" }
       )
       .filter((c) => c.meaning)
       .map((c) => {
@@ -1053,9 +1057,13 @@
     s = String(s || "");
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  // The closest word in the other language (a quiet hint for bilinguals).
+  function equivOf(card, lang) {
+    return card.equiv || ((window.EQUIVALENTS || {})[lang] || {})[card.word] || "";
+  }
   function deckToCsv(deck) {
-    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation"].join(",")];
-    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron].map(csvCell).join(",")));
+    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation", "equivalent"].join(",")];
+    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron, equivOf(c, deck.lang)].map(csvCell).join(",")));
     return "﻿" + lines.join("\r\n") + "\r\n";
   }
 
@@ -1246,6 +1254,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => {
       fill.style.width = pct + "%";
       dog.style.left = pct + "%";
+      dog.style.transform = "translateX(-" + pct + "%)";
     }));
     setTimeout(() => w.classList.remove("walking"), 1100);
   }
@@ -1270,7 +1279,7 @@
     const bar =
       '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
       '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
-      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + '%">' + walker(44) + "</div></div>" +
+      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(44) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
 
     if (!s.queue.length) {
@@ -1310,6 +1319,8 @@
       inner += '<div class="answer" lang="' + lang + '"><div class="meaning">' + ruby(c.meaning) + "</div>";
       if (c.example) inner += '<div class="example"><span class="tag">' + esc(t("study.example")) + "</span> " + ruby(c.example) + " " + speakBtn("example") + "</div>";
       if (c.notes) inner += '<div class="notes"><span class="tag">' + esc(t("study.notes")) + "</span> " + ruby(c.notes) + "</div>";
+      const eq = equivOf(c, lang);
+      if (eq) inner += '<div class="equiv" title="' + esc(t("study.equivTitle")) + '"><span class="equiv-lab">' + (isJa ? "EN" : "JP") + '</span><span lang="' + (isJa ? "en" : "ja") + '">' + esc(eq) + "</span></div>";
       inner += "</div>";
     } else {
       inner += '<div class="tap-hint">' + esc(t("study.tap")) + "</div>";
@@ -1510,6 +1521,7 @@
       '<label for="f-meaning">' + esc(t("form.meaning")) + '</label><textarea id="f-meaning" lang="' + lang + '" rows="2"></textarea>' +
       '<label for="f-example">' + esc(t("form.example")) + '</label><input type="text" id="f-example" lang="' + lang + '" autocomplete="off">' +
       (isJa ? '<div class="help">漢字の後ろに [ ] でふりがなを付けられます：曖昧[あいまい]</div>' : "") +
+      '<label for="f-equiv">' + esc(t("form.equiv")) + '</label><input type="text" id="f-equiv" lang="' + (isJa ? "en" : "ja") + '" autocomplete="off" placeholder="' + (isJa ? "vague, ambiguous" : "曖昧な") + '">' +
       '<div class="grid2"><div><label for="f-notes">' + esc(t("form.notes")) + '</label><input type="text" id="f-notes" lang="' + lang + '" autocomplete="off"></div>' +
       '<div><label for="f-cat">' + esc(t("form.cat")) + '</label><select id="f-cat"><option value="">' + esc(t("cat.auto")) + "</option>" +
       CATEGORIES.map((k) => '<option value="' + k + '">' + esc(catLabel(k)) + "</option>").join("") + "</select></div></div>" +
@@ -1519,6 +1531,7 @@
     const $ = (id) => document.getElementById(id);
     const fields = { word: $("f-word"), reading: $("f-reading"), meaning: $("f-meaning"), example: $("f-example"), notes: $("f-notes") };
     if ($("f-pron")) fields.pron = $("f-pron");
+    fields.equiv = $("f-equiv");
     const catSel = $("f-cat");
     const title = $("form-title");
     const origTitle = title.textContent;
@@ -2112,6 +2125,7 @@
         '<div class="wfy-word fit1">' + esc(c.word) + "</div>" +
         (en ? (c.pron ? '<div class="wfy-sub pron">' + esc(c.pron) + "</div>" : "") : c.reading && c.reading !== c.word ? '<div class="wfy-sub">' + esc(c.reading) + "</div>" : "") +
         '<div class="wfy-meaning">' + ruby(c.meaning) + "</div>" +
+        (equivOf(c, x.deck.lang) ? '<div class="equiv"><span class="equiv-lab">' + (en ? "JP" : "EN") + "</span><span>" + esc(equivOf(c, x.deck.lang)) + "</span></div>" : "") +
         '<div class="wfy-kuro">' + mascot("happy", 40) + '<p lang="' + x.deck.lang + '">' + markWord(x.sentence, c.word) + "</p></div>" +
         '<div class="row center wfy-actions"><button type="button" id="start-say" class="btn">' + ico("speaker") + esc(t("start.listen")) + '</button>' +
         '<button type="button" id="start-next" class="btn">↻ ' + esc(t("start.another")) + "</button></div></div>";

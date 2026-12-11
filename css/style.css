@@ -389,7 +389,7 @@ body.start-open { overflow: hidden; }
 .trail { flex: 1; position: relative; padding-top: 30px; }
 .trail .progress { height: 12px; }
 .trail .progress > div { transition: width 1s ease-in-out; background: repeating-linear-gradient(90deg, var(--pink) 0 10px, #ff8fb5 10px 14px); }
-.trail-dog { position: absolute; top: -2px; transform: translateX(-50%); transition: left 1s ease-in-out; pointer-events: none; }
+.trail-dog { position: absolute; top: -2px; transition: left 1s ease-in-out, transform 1s ease-in-out; pointer-events: none; }
 .study-top { align-items: flex-end; }
 
 /* Walk card scene: leash goes on, Kuromame gets excited / goes for the walk */
@@ -432,3 +432,8 @@ body.start-open { overflow: hidden; }
 .ipa-exbtn .ico { margin-right: 4px; }
 .fit1 { display: block; width: 100%; max-width: 100%; }
 .flashcard .word-wrap { width: 100%; }
+
+/* Other-language hint: small and quiet on purpose */
+.equiv { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 0.82rem; color: var(--muted); border-top: 1.5px dotted #cfcfd4; padding-top: 8px; margin-top: 2px; width: 100%; }
+.equiv-lab { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; color: #fff; background: #b8b8bd; border-radius: 6px; padding: 1px 5px; }
+.wfy .equiv { border-top: none; padding-top: 0; }
