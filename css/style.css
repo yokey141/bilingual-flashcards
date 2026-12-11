@@ -10,12 +10,16 @@
   --muted: #6c6c70;
   --line: #161618;
   --soft: #ebebeb;
-  --sun: #ffd1e1;
-  --pink: #ff4f8b;
-  --grey: #3a3a3f;
-  --accent: #ff4f8b;
-  --accent-soft: #ffe1ec;
-  --good: #ff4f8b;
+  --sun: #e7e7ea;
+  --pink: #f2729c;          /* softer pink, used only for small touches */
+  --pink-soft: #fbe3eb;
+  --grey: #4a4a52;          /* Kuromame's grey: main surfaces and buttons */
+  --grey-soft: #e7e7ea;
+  --green: #3e8e7c;         /* Kuromame's collar: progress and success */
+  --green-soft: #d9ede7;
+  --accent: #4a4a52;
+  --accent-soft: #ececef;
+  --good: #3e8e7c;
   --bad: #8a8a90;
   --radius: 18px;
   --pop: 4px 4px 0 var(--ink);
@@ -26,7 +30,7 @@
   color: var(--ink);
   background: var(--bg);
 }
-body[data-mode="en"] { --accent: #ff4f8b; --accent-soft: #ffe1ec; }
+body[data-mode="en"] { --accent: #4a4a52; --accent-soft: #ececef; }
 
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); overflow-x: clip; }
@@ -359,7 +363,7 @@ body.start-open { overflow: hidden; }
 .start { background: radial-gradient(circle at 50% 18%, #3a3a3f 0, #161618 60%); color: #fff; }
 .start .muted { color: #c8c8cc; }
 .start-hero { display: flex; flex-direction: column; align-items: center; }
-.start-halo { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 4px solid var(--pink); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255, 79, 139, 0.25); animation: bob 2.6s ease-in-out infinite; }
+.start-halo { width: 150px; height: 150px; border-radius: 50%; background: #fff; border: 4px solid var(--pink); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(62, 142, 124, 0.3); animation: bob 2.6s ease-in-out infinite; }
 .start-halo svg { animation: none; }
 .start-hero h1 { margin: 20px 0 6px; font-size: clamp(2.3rem, 10.5vw, 3.4rem); text-align: center; }
 .start-hero h1 .logo-mark { width: 1em; height: 1em; }
@@ -546,3 +550,42 @@ body.start-open { overflow: hidden; }
   .mode-switch button { padding: 6px 8px; font-size: 0.86rem; }
 }
 .stop-label { white-space: normal; width: max-content; max-width: min(180px, calc(50vw - 72px)); }
+
+/* ---------- Palette balance (Yosuke): grey leads, collar green for progress, pink as a small touch ---------- */
+.topbar { border-bottom-color: var(--green); }
+.topbar .mode-switch button.on, .start .start-mode button.on { background: var(--green); }
+.streak-badge { background: var(--grey); color: #fff; }
+.streak-badge .paw, .streak-badge .ico { color: var(--pink); }
+.btn-primary { background: var(--grey); color: #fff; }
+.g-remembered { background: var(--green); color: #fff; }
+.cat-chip.on { background: var(--grey); color: #fff; }
+.cat-chip.on small { color: #d0d0d6; }
+.progress > div { background: var(--green); }
+.flashcard { box-shadow: 6px 6px 0 var(--grey), 6px 6px 0 2.5px var(--ink); }
+.hero::after { background: var(--green-soft); }
+.walk.walked { background: linear-gradient(135deg, var(--green-soft), #fff); }
+.walk-next .bar > div { background: repeating-linear-gradient(-45deg, var(--green), var(--green) 8px, #5aa894 8px, #5aa894 12px); }
+.start-halo { border-color: var(--green); }
+.start-go { background: var(--green); }
+.wfy-label { background: var(--green); }
+.wfy-kuro mark { box-shadow: inset 0 -3px 0 var(--green); }
+.start-note { background: #3a3a40; color: #fff; }
+.walk-cal { background-image: radial-gradient(#dcdce0 1.2px, transparent 1.3px); }
+.cal-count { color: var(--green); background: var(--green-soft); }
+.walk-cal .paw-cell.on { box-shadow: 2px 2px 0 #b9b9c0; }
+.walk-cal .paw-cell.saved, .cal-legend .lg.saved { background: var(--pink-soft); }
+.walk-cal .paw-cell.today { border-color: var(--green); }
+.walk-cal .paw-cell.today.on { box-shadow: 0 0 0 3px var(--green-soft); }
+@keyframes todaypulse { 50% { box-shadow: 0 0 0 4px var(--green-soft); } }
+.pc-q { color: var(--green); }
+.map-card { background: var(--grey); box-shadow: 3px 3px 0 var(--ink); }
+.map-card-go, .met-num b { color: #8fd3c1; }
+.met-bar { background: #34343a; }
+.met-bar > div { background: repeating-linear-gradient(-45deg, var(--green) 0 8px, #5aa894 8px 16px); }
+.map-head .met-bar { background: #ececef; }
+.met-big:first-child b, .met-line { color: var(--green); }
+.area-banner.cleared .area-num, .area-flag, .stop-tick { background: var(--green); }
+.stop.s-current .stop-node { background: var(--green); color: #fff; box-shadow: 0 5px 0 var(--ink), 0 0 0 6px var(--green-soft); }
+@keyframes stopbob { 50% { transform: translateY(-3px); box-shadow: 0 8px 0 var(--ink), 0 0 0 9px var(--green-soft); } }
+.stop-bubble { background: var(--grey); }
+.stop-bubble small { color: #bfe3d9; }
