@@ -771,3 +771,12 @@ body.drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
 .cards-link-text small { color: var(--brown); font-weight: 700; }
 .cards-link .go { color: var(--green); font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { .pcard-shine, .pview .pcard.big { animation: none; } .pflip-in { animation: none; transform: rotateY(180deg); } }
+
+/* cartoon walk: each stubby leg steps up and swings, pairs take turns */
+@keyframes legstep { 0% { transform: rotate(-16deg) translateY(0); } 50% { transform: rotate(0deg) translateY(-3px); } 100% { transform: rotate(16deg) translateY(0); } }
+.walker.walking .la { animation: legstep 0.45s ease-in-out infinite alternate; }
+.walker.walking .lb { animation: legstep 0.45s ease-in-out infinite alternate-reverse; }
+.walker.walking.striding .la, .walker.walking.striding .lb { animation-duration: 0.26s; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.walker.walking .w-body { animation: bob 0.45s ease-in-out infinite; }
+.walker.walking.striding .w-body { animation-duration: 0.26s; }
