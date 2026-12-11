@@ -80,6 +80,9 @@
     house: '<path d="M4 11L12 4l8 7" fill="none" stroke="' + ICO_INK + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h12v-9" fill="#fff" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19v-4.5q2-1.6 4 0V19" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.5"/>',
     party: '<path d="M4 20l4.5-12 7.5 7.5z" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12.5l4.5 4.5" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="5" r="1.3" fill="' + ICO_INK + '"/><circle cx="20" cy="9" r="1.3" fill="' + ICO_PINK + '"/><path d="M12 7q1-3 3.5-3.5M16.5 12q3-1 3.5-3.5" fill="none" stroke="' + ICO_INK + '" stroke-width="1.5" stroke-linecap="round"/>',
     gear: '<path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12.7 4.8 10.2l2.3-1.6.6-2.7 2.7.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="' + ICO_PINK + '"/>',
+    map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" fill="#fff" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 14q2.5-4 5-1.5t5.5-3.5" fill="none" stroke="' + ICO_PINK + '" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.2"/><circle cx="17.5" cy="8.6" r="1.7" fill="' + ICO_PINK + '"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
     medal1: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_PINK + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="' + ICO_PINK + '" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="sans-serif">1</text>',
     medal2: '<path d="M8 3l2.5 6M16 3l-2.5 6" stroke="' + ICO_GREY + '" stroke-width="3"/><circle cx="12" cy="15" r="6" fill="#d4d4d8" stroke="' + ICO_INK + '" stroke-width="1.8"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + ICO_INK + '" font-family="sans-serif">2</text>',
@@ -383,6 +386,27 @@
     en: {
       "nav.add": "Add word",
       "nav.ranking": "Ranking",
+      "nav.map": "Walk map",
+      "map.title": "Walk map",
+      "map.intro": "Walk with Kuromame from stop to stop. Each stop has 10 words; meet them all to clear it.",
+      "map.areas": ["Home street", "Neighbourhood park", "Riverside path", "Shopping street", "Shrine steps", "Cherry blossom avenue", "Seaside promenade", "Hilltop lookout", "Bamboo grove", "Mountain trail", "Summer festival", "Rice fields"],
+      "map.stop": "Stop {n}",
+      "map.start": "Start!",
+      "map.continue": "Keep going!",
+      "map.atStop": "Stop {n} of {total} · {area}",
+      "map.allDone": "You've walked the whole map!",
+      "map.open": "Map",
+      "map.metUnit": "words met",
+      "map.ofTotal": "of {n}",
+      "map.metLabel": "words met",
+      "map.wellLabel": "know well",
+      "map.stopsLabel": "stops cleared",
+      "map.pct": "{p}% of {n} words met",
+      "map.goStop": "Walk to stop {n}",
+      "map.back": "← Map",
+      "map.cleared": "Stop {n} cleared!",
+      "map.nextStop": "On to stop {n}",
+      "map.metNow": "You've met {n} words so far.",
       "nav.settings": "Settings",
       "nav.home": "Home",
       footer: "Your words and progress are saved on this device. Turn on sync in Settings to share them with your other devices.",
@@ -569,6 +593,27 @@
     ja: {
       "nav.add": "単語を追加",
       "nav.ranking": "ランキング",
+      "nav.map": "おさんぽマップ",
+      "map.title": "おさんぽマップ",
+      "map.intro": "クロマメと一緒に、ひとつずつ進もう。1つのスポットに10語。全部に出会えばクリア！",
+      "map.areas": ["おうちの前の道", "近所の公園", "川沿いの道", "商店街", "神社の石段", "桜並木", "海辺の遊歩道", "丘の上の展望台", "竹林", "山道", "夏祭りの夜道", "田んぼのあぜ道"],
+      "map.stop": "スポット{n}",
+      "map.start": "スタート！",
+      "map.continue": "つづきから！",
+      "map.atStop": "スポット{n}／{total}・{area}",
+      "map.allDone": "マップを全部歩ききったよ！",
+      "map.open": "マップ",
+      "map.metUnit": "語に出会った",
+      "map.ofTotal": "全{n}語",
+      "map.metLabel": "出会った言葉",
+      "map.wellLabel": "よく覚えた",
+      "map.stopsLabel": "クリアしたスポット",
+      "map.pct": "全{n}語のうち{p}%に出会いました",
+      "map.goStop": "スポット{n}へ歩こう",
+      "map.back": "← マップ",
+      "map.cleared": "スポット{n}クリア！",
+      "map.nextStop": "スポット{n}へ",
+      "map.metNow": "これまでに{n}語に出会いました。",
       "nav.settings": "設定",
       "nav.home": "ホーム",
       footer: "単語と学習記録はこの端末に保存されます。設定の「同期」をオンにすると、ほかの端末と共有できます。",
@@ -940,6 +985,8 @@
     });
     document.getElementById("brand-mascot").innerHTML = logoMark(34);
     document.getElementById("nav-rank").innerHTML = ico("trophy");
+    const navMap = document.getElementById("nav-map");
+    if (navMap) navMap.innerHTML = ico("map");
     document.getElementById("nav-gear").innerHTML = ico("gear");
     renderStreakBadge();
   }
@@ -1175,6 +1222,77 @@
     return list.sort((a, b) => b.score - a.score || b.p.forgot - a.p.forgot);
   }
 
+  // ---------- Walk map: a road map through the starter words ----------
+  // The starter decks of one language are cut into stops of 10 words, taking a
+  // stop from each deck in turn so the walk mixes categories. Every 5 stops is a
+  // new area of Kuromame's walk. A stop is cleared once you've met all its words.
+  const STOP_SIZE = 10;
+  const AREA_SIZE = 5;
+  function mapStops(lang) {
+    lang = lang || settings.mode;
+    const starterIds = (window.STARTER_DECKS || []).map((d) => d.id);
+    const ds = decks.filter((d) => d.lang === lang && starterIds.indexOf(d.id) >= 0 && d.cards.length);
+    const chunks = ds.map((d) => {
+      const out = [];
+      for (let i = 0; i < d.cards.length; i += STOP_SIZE) out.push({ deck: d, cards: d.cards.slice(i, i + STOP_SIZE) });
+      return out;
+    });
+    const stops = [];
+    for (let i = 0; chunks.some((c) => i < c.length); i++) chunks.forEach((c) => { if (i < c.length) stops.push(c[i]); });
+    stops.forEach((st, i) => {
+      st.n = i + 1;
+      st.met = st.cards.filter((c) => progress[pkey(st.deck.id, c.id)]).length;
+      st.done = st.met === st.cards.length;
+      const cats = {};
+      st.cards.forEach((c) => { const k = catOf(c, lang); cats[k] = (cats[k] || 0) + 1; });
+      st.cat = Object.keys(cats).sort((a, b) => cats[b] - cats[a])[0] || "daily";
+    });
+    const cur = stops.findIndex((st) => !st.done);
+    stops.forEach((st, i) => (st.state = st.done ? "done" : i === cur ? "current" : "locked"));
+    return stops;
+  }
+  // How many words you've met (seen at least once) and know well, in one language.
+  function wordsMet(lang) {
+    lang = lang || settings.mode;
+    let met = 0, well = 0, total = 0;
+    decks.forEach((d) => {
+      if (d.lang !== lang) return;
+      d.cards.forEach((c) => {
+        total++;
+        const p = progress[pkey(d.id, c.id)];
+        if (p) met++;
+        if (p && p.interval >= 21) well++;
+      });
+    });
+    return { met, well, total };
+  }
+  const areaName = (i) => {
+    const names = t("map.areas");
+    return names[i % names.length] + (i >= names.length ? " " + (Math.floor(i / names.length) + 1) : "");
+  };
+  const stopOf = (target) => {
+    const m = /^stop-(\d+)$/.exec(target);
+    return m ? mapStops()[+m[1] - 1] || null : null;
+  };
+  function mapSummary() {
+    const stops = mapStops();
+    const cur = stops.find((st) => st.state === "current");
+    const w = wordsMet();
+    const pct = w.total ? Math.round((w.met / w.total) * 100) : 0;
+    return { stops, cur, w, pct };
+  }
+  // The small card on the home screen
+  function mapCard() {
+    const { stops, cur, w, pct } = mapSummary();
+    if (!stops.length) return "";
+    return '<a class="map-card" href="#/map">' +
+      '<div class="map-card-top"><span class="map-card-ico">' + ico("map") + '</span><div class="map-card-text"><b>' + esc(t("map.title")) + "</b>" +
+      '<span class="muted small">' + esc(cur ? t("map.atStop", { n: cur.n, total: stops.length, area: areaName(Math.floor((cur.n - 1) / AREA_SIZE)) }) : t("map.allDone")) + "</span></div>" +
+      '<span class="map-card-go">' + esc(t("map.open")) + " →</span></div>" +
+      '<div class="met-row"><span class="met-num"><b>' + w.met + "</b> " + esc(t("map.metUnit")) + '</span><span class="muted small">' + esc(t("map.ofTotal", { n: w.total })) + "</span></div>" +
+      '<div class="met-bar"><div style="width:' + pct + '%"></div></div></a>';
+  }
+
   // ---------- Study session ----------
   // One session per mode is saved (which words are left, how many done),
   // so you can switch language, leave, or even close the page and resume.
@@ -1227,9 +1345,15 @@
   function buildSession(target, kind) {
     const now = Date.now();
     const all = target === "all";
-    const list = all ? modeDecks() : target === "tough" ? [] : [findDeck(target)].filter(Boolean);
+    const stop = stopOf(target);
+    const list = all ? modeDecks() : target === "tough" || stop ? [] : [findDeck(target)].filter(Boolean);
     let queue = [];
-    if (target === "tough") {
+    if (stop) {
+      // A map stop: practice = all its words; otherwise the words you haven't met yet, then any that are due
+      const items = stop.cards.map((c) => ({ deck: stop.deck, card: c, key: pkey(stop.deck.id, c.id) }));
+      if (kind === "practice") queue = shuffle(items);
+      else queue = items.filter((x) => !progress[x.key]).concat(shuffle(items.filter((x) => progress[x.key] && progress[x.key].due <= now)));
+    } else if (target === "tough") {
       queue = shuffle(struggleList().slice(0, 20).map((x) => ({ deck: x.deck, card: x.card, key: pkey(x.deck.id, x.card.id) })));
     } else if (kind === "practice") {
       list.forEach((d) => d.cards.forEach((c) => {
@@ -1295,7 +1419,9 @@
   }
 
   function renderStudy(target, kind) {
-    if (target !== "all" && target !== "tough") {
+    const isStop = /^stop-\d+$/.test(target);
+    if (isStop && !stopOf(target)) return renderNotFound();
+    if (target !== "all" && target !== "tough" && !isStop) {
       const d = findDeck(target);
       if (!d) return renderNotFound();
       if (d.lang !== settings.mode) {
@@ -1312,7 +1438,7 @@
     const s = session;
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
     const bar =
-      '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
+      '<div class="study-top"><a class="btn" href="' + (isStop ? "#/map" : "#/") + '">' + esc(isStop ? t("map.back") : t("study.back")) + "</a>" +
       '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
       '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(58) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
@@ -1323,6 +1449,14 @@
           '<div class="done panel">' + mascot("calm", 96) + "<h2>" + esc(t("study.nothing")) + '</h2><p class="muted">' + esc(t("study.nothingHint")) + "</p>" +
           (target !== "tough" ? '<a class="btn btn-primary" href="#/practice/' + encodeURIComponent(target) + '">' + esc(t("study.practice")) + "</a>" : "") +
           "</div>";
+      } else if (isStop) {
+        const st = stopOf(target);
+        const next = mapStops()[st.n];
+        app.innerHTML = bar +
+          '<div class="done panel stop-done">' + walker(120) + "<h2>" + esc(st.done ? t("map.cleared", { n: st.n }) : t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
+          '<p class="met-line">' + esc(t("map.metNow", { n: wordsMet().met })) + "</p>" +
+          '<div class="row center"><a class="btn" href="#/map">' + esc(t("map.back")) + "</a>" +
+          (st.done && next ? '<a class="btn btn-primary" href="#/study/stop-' + next.n + '">' + esc(t("map.nextStop", { n: next.n })) + " →</a>" : "") + "</div></div>";
       } else {
         app.innerHTML = bar +
           '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
@@ -1503,6 +1637,7 @@
       (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
+    html += mapCard();
     html += '<section class="walk-wrap">' + walkCard(false) + "</section>";
     html += '<div class="quick row"><a class="btn btn-add" href="#/add">' + ico("plus") + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">' + ico("trophy") + esc(t("nav.ranking")) + "</a>" +
       (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + ico("book") + esc(t("ipa.open")) + "</a>" : "") + "</div>";
@@ -1738,6 +1873,74 @@
       saveTomb();
       location.hash = "#/";
     });
+  }
+
+  // ---------- Walk map page ----------
+  function renderMap() {
+    session = null;
+    const { stops, cur, w, pct } = mapSummary();
+    const STEP = 104, BANNER = 64, TOP = 30;
+    const xs = (i) => 50 + 27 * Math.sin((i * Math.PI) / 2.5);
+    let y = TOP;
+    const pts = [];
+    let nodes = "";
+    stops.forEach((st, i) => {
+      if (i % AREA_SIZE === 0) {
+        const a = i / AREA_SIZE;
+        const areaStops = stops.slice(i, i + AREA_SIZE);
+        const cleared = areaStops.every((x) => x.done);
+        nodes += '<div class="area-banner' + (cleared ? " cleared" : "") + '" style="top:' + y + 'px"><span class="area-num">' + (a + 1) + "</span>" +
+          '<span class="area-name">' + esc(areaName(a)) + "</span>" + (cleared ? '<span class="area-flag">' + ico("check") + "</span>" : "") + "</div>";
+        y += BANNER;
+      }
+      const x = xs(i);
+      pts.push([x, y + 32]);
+      const href = st.state === "locked" ? "" : st.state === "current" ? "#/study/stop-" + st.n : "#/practice/stop-" + st.n;
+      const tag = href ? "a" : "div";
+      const inner = st.state === "done" ? ico(CAT_ICON[st.cat] || "paw") + '<span class="stop-tick">' + ico("check") + "</span>"
+        : st.state === "current" ? ico(CAT_ICON[st.cat] || "paw") : ico("lock");
+      const side = x > 50 ? "left" : "right";
+      nodes += '<' + tag + (href ? ' href="' + href + '"' : "") + ' class="stop s-' + st.state + '" style="top:' + y + "px;left:" + x + '%"' +
+        ' title="' + esc(t("map.stop", { n: st.n }) + " · " + catLabel(st.cat)) + '">' +
+        '<span class="stop-node">' + inner + "</span>" +
+        (st.state === "current" ? "" : '<span class="stop-label ' + side + '"><b>' + esc(t("map.stop", { n: st.n })) + "</b><small>" + esc(catLabel(st.cat)) + " · " + st.met + "/" + st.cards.length + "</small></span>") +
+        (st.state === "current" ? '<span class="stop-here ' + side + '"><span class="stop-bubble"><span><b>' + esc(t("map.stop", { n: st.n })) + "</b> " + esc(st.met ? t("map.continue") : t("map.start")) + "</span>" +
+          "<small>" + esc(catLabel(st.cat)) + " · " + st.met + "/" + st.cards.length + "</small></span>" + walker(64) + "</span>" : "") +
+        "</" + tag + ">";
+      y += STEP;
+    });
+    const H = y + 40;
+    let path = "", donePath = "";
+    const lastDone = stops.reduce((acc, st, i) => (st.done ? i : acc), -1);
+    pts.forEach((p, i) => {
+      if (!i) { path = "M" + p[0] + " " + p[1]; donePath = path; return; }
+      const q = pts[i - 1], my = (q[1] + p[1]) / 2;
+      const seg = " C" + q[0] + " " + my + " " + p[0] + " " + my + " " + p[0] + " " + p[1];
+      path += seg;
+      if (i <= lastDone + 1 && stops[i - 1].done) donePath += seg;
+    });
+    // little flowers and tufts of grass along the walk
+    let deco = "";
+    for (let i = 0; i < stops.length; i++) {
+      const x = xs(i) > 50 ? 93 : 7; // the side away from the stop's label
+      deco += '<span class="map-deco ' + (i % 3 === 0 ? "flower" : i % 3 === 1 ? "tuft" : "bone") + '" style="top:' + (pts[i][1] + 10) + "px;left:" + x + '%">' +
+        (i % 3 === 2 ? ico("bone") : "") + "</span>";
+    }
+    app.innerHTML =
+      '<div class="map-head panel">' +
+      '<div class="map-head-top">' + mascot(cur ? "happy" : "happy", 64) + '<div><h1>' + esc(t("map.title")) + '</h1><div class="muted small">' + esc(t("map.intro")) + "</div></div></div>" +
+      '<div class="met-stats"><div class="met-big"><b>' + w.met + "</b><span>" + esc(t("map.metLabel")) + '</span></div><div class="met-big"><b>' + w.well + "</b><span>" + esc(t("map.wellLabel")) + '</span></div><div class="met-big"><b>' + stops.filter((x) => x.done).length + "/" + stops.length + "</b><span>" + esc(t("map.stopsLabel")) + "</span></div></div>" +
+      '<div class="met-bar"><div style="width:' + pct + '%"></div></div><div class="muted small center">' + esc(t("map.pct", { p: pct, n: w.total })) + "</div>" +
+      (cur ? '<div class="row center"><a class="btn btn-primary btn-big" href="#/study/stop-' + cur.n + '">' + esc(t("map.goStop", { n: cur.n })) + " →</a></div>" : "") +
+      "</div>" +
+      '<div class="map" style="height:' + H + 'px">' +
+      '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + path + '" fill="none" stroke="#e2dccf" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + path + '" fill="none" stroke="#c9c0ae" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      (donePath.indexOf("C") > 0 ? '<path d="' + donePath + '" fill="none" stroke="#ff4f8b" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : "") +
+      "</svg>" + deco + nodes + "</div>";
+    const here = app.querySelector(".stop.s-current");
+    if (here && here.scrollIntoView) setTimeout(() => here.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
   }
 
   // ---------- Ranking ----------
@@ -2217,6 +2420,7 @@
     else if (h === "#/ipa") renderIpa("");
     else if ((m = h.match(/^#\/ipa\/(.+)$/))) renderIpa(decodeURIComponent(m[1]));
     else if (h === "#/ranking") renderRanking();
+    else if (h === "#/map") renderMap();
     else if (h === "#/settings") renderSettings();
     else renderHome();
     document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
