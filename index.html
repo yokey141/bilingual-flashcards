@@ -5,31 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>mamemorise ・ Kuromame flashcards</title>
   <meta name="description" content="Keep your Japanese and English sharp: flashcards with Japanese words explained in Japanese and English words explained in English, spaced repetition, streaks and categories.">
-  <meta name="theme-color" content="#ffd84d">
+  <meta name="theme-color" content="#161618">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="mamemorise">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Mochiy+Pop+One&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a href="#/" class="brand" data-i18n-title="nav.home"><span id="brand-mascot"></span><span class="brand-text">mamemorise</span></a>
+    <a href="#/" class="brand" data-i18n-title="nav.home"><span id="brand-mascot"></span><span class="brand-text"><span class="wordmark"><span class="wm-mame">mame</span><span class="wm-rest">morise</span></span></span></a>
     <div id="mode-switch" class="mode-switch" role="group" aria-label="Mode">
       <button type="button" data-mode="ja">日本語</button>
       <button type="button" data-mode="en">English</button>
     </div>
     <nav>
-      <span id="streak" class="streak-badge"><span class="paw">🐾</span>0</span>
-      <a href="#/add" class="icon-link" data-i18n-title="nav.add">＋</a>
-      <a href="#/ranking" class="icon-link" data-i18n-title="nav.ranking">🏆</a>
-      <a href="#/settings" class="icon-link" data-i18n-title="nav.settings">⚙︎</a>
+      <span id="streak" class="streak-badge"><span class="paw"></span>0</span>
+      <a href="#/add" class="icon-link" data-i18n-title="nav.add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></a>
+      <a href="#/ranking" class="icon-link" data-i18n-title="nav.ranking" id="nav-rank"></a>
+      <a href="#/settings" class="icon-link" data-i18n-title="nav.settings" id="nav-gear"></a>
     </nav>
   </header>
   <main id="app" tabindex="-1"></main>
