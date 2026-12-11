@@ -933,14 +933,16 @@
   // and his happy face turned towards you. Legs and tail move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
-    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#f2729c";
-    const leg = (x, cls) =>
-      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 3.5) + 'px 66px">' +
-      '<path d="M' + x + ' 64h7.4v12q0 4.6-3.7 4.6t-3.7-4.6z" fill="' + TAN + '" stroke="' + INK + '" stroke-width="1.8"/>' +
-      '<path d="M' + (x - 0.6) + ' 78.6q0-2.6 4.3-2.6t4.3 2.6q0 2.6-4.3 2.6t-4.3-2.6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", TAN_FAR = "#c09066";
+    // Stubby cartoon legs tucked under the body; the far pair is a shade darker for depth.
+    const leg = (x, cls, far) =>
+      '<g class="leg ' + cls + '" style="transform-origin:' + (x + 4) + 'px 64px">' +
+      '<path d="M' + x + ' 60h8v14.5a4 4 0 0 1-8 0z" fill="' + (far ? TAN_FAR : TAN) + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<ellipse cx="' + (x + 4) + '" cy="78.6" rx="5.2" ry="3" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
     return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
       '<g class="w-body">' +
-      leg(34, "la") + leg(46, "lb") +
+      leg(38, "lb", true) + leg(62, "la", true) +
+      leg(32, "la") + leg(56, "lb") +
       // short, fluffy tail pointing straight up
       '<g class="tail" style="transform-origin:34px 54px">' +
       '<path d="M30.5 54 C 29 48, 29 44, 30.5 39 Q 33.8 34.5 37 39 C 38.2 44, 38 49, 37.5 54z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
@@ -949,14 +951,8 @@
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
       // neck: joins the head to the body so he reads as one dog
       '<path d="M55 49c1-6 6-10 13-11l9 5c2 6 0 13-4 17c-6 2-13 0-18-4z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M66 62c4 0 7-3 8-8" fill="none" stroke="' + WHITE + '" stroke-width="3.4" stroke-linecap="round"/>' +
       '<path d="M57 68.5c6 0 12-2 14-7c1 5-3 8.5-9 9c-2 0-4-.6-5-2z" fill="' + WHITE + '"/>' +
-      leg(55, "lb") + leg(65, "la") +
-      // beige harness strap round the chest
-      '<path d="M58 46q4 11 3 23" fill="none" stroke="' + INK + '" stroke-width="6.4" stroke-linecap="round"/>' +
-      '<path d="M58 46q4 11 3 23" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
-      '<circle cx="57" cy="47" r="2.2" fill="#c0c0c6" stroke="' + INK + '" stroke-width="1.3"/>' +
-      // head: the same happy face as everywhere else, a bit big for the body (chibi)
+      // head: the same happy face as everywhere else, a bit big for the body (chibi), no harness
       '<g class="w-head"><g transform="translate(55 12) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
