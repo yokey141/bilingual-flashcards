@@ -1,0 +1,1792 @@
+/* Bilingual Flashcards — keep your Japanese and English sharp.
+ * Two modes: 日本語 mode (Japanese words explained in Japanese) and
+ * English mode (English words explained in English).
+ * Everything is stored in the browser (localStorage). No server needed.
+ */
+(function () {
+  "use strict";
+
+  // ---------- Storage ----------
+  const KEY = {
+    decks: "bf.v2.decks",
+    progress: "bf.v2.progress",
+    settings: "bf.v2.settings",
+    daily: "bf.v2.daily",
+    stats: "bf.v2.stats",
+    sessions: "bf.v2.sessions",
+    tomb: "bf.v2.tomb",
+    sync: "bf.v2.sync",
+  };
+  const DAY = 24 * 60 * 60 * 1000;
+  const LANGS = ["ja", "en"];
+
+  const DEFAULT_SETTINGS = {
+    mode: (navigator.language || "en").toLowerCase().startsWith("ja") ? "ja" : "en",
+    newPerDay: 20,
+    readingOnFront: false, // Japanese mode: show the reading before you flip
+    autoSpeak: false,
+    cat: "all", // category filter on the home screen
+  };
+
+  function load(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  const SYNCED_KEYS = [KEY.decks, KEY.progress, KEY.stats, KEY.tomb];
+  var syncReady = false; // becomes true once the sync code below has loaded
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      toast(t("toast.saveFailed"));
+    }
+    if (SYNCED_KEYS.indexOf(key) >= 0 && syncReady) scheduleSync();
+  }
+
+  let decks = load(KEY.decks, null);
+  let progress = load(KEY.progress, {});
+  let settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY.settings, {}));
+  let stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, load(KEY.stats, {}));
+  let tomb = load(KEY.tomb, {}); // when things were deleted, so sync doesn't bring them back
+  const bury = (key) => (tomb[key] = Date.now());
+  const saveTomb = () => save(KEY.tomb, tomb);
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  // ---------- Categories ----------
+  // Words are sorted into categories automatically from what they mean.
+  // The guess uses keyword lists below; you can always change it by hand.
+  const CATEGORIES = ["business", "feelings", "thinking", "idioms", "daily"];
+  const CAT_ICON = { business: "💼", feelings: "💗", thinking: "🧠", idioms: "🎭", daily: "🏠" };
+  const CAT_KEYWORDS = {
+    business: [
+      "business", "company", "work", "job", "office", "meeting", "client", "customer", "boss", "manager", "employee", "staff",
+      "contract", "budget", "project", "deadline", "market", "sales", "profit", "negotiat", "deal", "team", "workflow",
+      "approval", "invest", "financ", "policy", "rules", "proposal", "revenue", "plan", "public support", "career", "hire",
+      "仕事", "会社", "社員", "上司", "会議", "取引", "顧客", "先方", "契約", "予算", "交渉", "経営", "事業", "業務", "職場",
+      "社長", "部下", "ビジネス", "手続", "支払", "締め切り", "締切", "提出", "打ち合わせ", "営業", "売上", "利益", "方針",
+      "政府", "関係者", "従事", "費用", "景気", "対応",
+    ],
+    feelings: [
+      "feel", "emotion", "happy", "sad", "anxious", "fear", "angry", "embarrass", "nervous", "mood", "personality", "kind",
+      "sociable", "reserved", "calm", "excit", "love", "worry", "longing", "sympathy", "satisf", "comfort", "mercif", "polite",
+      "気持ち", "心", "感じ", "不安", "怖", "嬉し", "うれし", "悲し", "怒", "恥ずかし", "性格", "愛想", "遠慮", "感動", "気分",
+      "落ち着", "嫌", "心配", "楽し", "未練", "居心地", "厚かまし", "冷た", "いたわ", "うろたえ", "じれった", "温ま",
+    ],
+    thinking: [
+      "idea", "argument", "evidence", "reason", "logic", "theory", "interpret", "claim", "opinion", "contradict", "conclusion",
+      "analy", "examin", "think", "understand", "realiz", "believe", "true", "probable", "possible", "certain", "explain",
+      "information", "meaning",
+      "考え", "意見", "理由", "根拠", "判断", "理解", "論", "予想", "見込み", "認識", "証拠", "納得", "推し量", "はっきり",
+      "必ずしも", "定説", "意向", "わかる",
+    ],
+  };
+  function guessCategory(card, lang) {
+    const word = String(card.word || "");
+    const reading = String(card.reading || "").toLowerCase();
+    if (reading === "idiom") return "idioms";
+    if (lang === "en" && word.trim().split(/\s+/).length >= 3) return "idioms";
+    if (lang === "ja" && (/^[一-鿿]{4}$/.test(word) || /[一-鿿].*[がにを].+/.test(word))) return "idioms";
+    const text = (word + " " + plainKanji(card.meaning) + " " + plainKanji(card.example) + " " + plainKanji(card.notes)).toLowerCase();
+    let best = "daily";
+    let bestScore = 0;
+    Object.keys(CAT_KEYWORDS).forEach((cat) => {
+      const score = CAT_KEYWORDS[cat].reduce((n, kw) => n + (text.includes(kw) ? 1 : 0), 0);
+      if (score > bestScore) {
+        best = cat;
+        bestScore = score;
+      }
+    });
+    return best;
+  }
+  function catOf(card, lang) {
+    if (!card.cat || CATEGORIES.indexOf(card.cat) < 0) card.cat = guessCategory(card, lang);
+    return card.cat;
+  }
+
+  function templateDecks() {
+    const overrides = window.STARTER_CATEGORIES || {};
+    return (window.STARTER_DECKS || []).map((d) => ({
+      id: d.id,
+      lang: d.lang,
+      name: d.name,
+      description: d.description || "",
+      cards: d.cards.map((c, i) => {
+        const card = { id: d.id + "-" + i, word: c[0], reading: c[1] || "", meaning: c[2] || "", example: c[3] || "", notes: c[4] || "" };
+        card.cat = overrides[c[0]] || "daily";
+        if (d.lang === "en") card.pron = (window.STARTER_PRONUNCIATION || {})[c[0]] || "";
+        return card;
+      }),
+    }));
+  }
+  function myWordsDeck(lang) {
+    return {
+      id: "mine-" + lang,
+      lang,
+      name: lang === "ja" ? "マイ単語" : "My words",
+      description: lang === "ja" ? "出会った新しい言葉をここに。" : "New words you run into go here.",
+      cards: [],
+    };
+  }
+  function ensureMyWords() {
+    LANGS.forEach((l) => {
+      if (!decks.some((d) => d.id === "mine-" + l)) decks.unshift(myWordsDeck(l));
+    });
+  }
+
+  if (!Array.isArray(decks)) {
+    decks = templateDecks();
+    ensureMyWords();
+    save(KEY.decks, decks);
+  } else {
+    // Older saves: add pronunciation to English template words that don't have it yet.
+    const prons = window.STARTER_PRONUNCIATION || {};
+    let changed = false;
+    decks.forEach((d) => d.lang === "en" && d.cards.forEach((c) => {
+      if (!c.pron && prons[c.word]) {
+        c.pron = prons[c.word];
+        changed = true;
+      }
+    }));
+    if (changed) save(KEY.decks, decks);
+  }
+
+  const saveDecks = () => save(KEY.decks, decks);
+  const saveProgress = () => save(KEY.progress, progress);
+  const saveSettings = () => save(KEY.settings, settings);
+  const findDeck = (id) => decks.find((d) => d.id === id);
+  const modeDecks = () => decks.filter((d) => d.lang === settings.mode);
+  const pkey = (deckId, cardId) => deckId + "|" + cardId;
+  const inFilter = (card, lang) => settings.cat === "all" || catOf(card, lang) === settings.cat;
+
+  function dateStr(d) {
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function todayStr() {
+    return dateStr(new Date());
+  }
+  function daysAgoStr(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return dateStr(d);
+  }
+  function startOfToday() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+  function daily() {
+    let dd = load(KEY.daily, null);
+    if (!dd || dd.date !== todayStr()) dd = { date: todayStr(), newSeen: {} };
+    return dd;
+  }
+  function markNewSeen(deckId) {
+    const dd = daily();
+    dd.newSeen[deckId] = (dd.newSeen[deckId] || 0) + 1;
+    save(KEY.daily, dd);
+  }
+
+  // ---------- Streak ----------
+  // A day counts once you review at least one word.
+  function currentStreak() {
+    return stats.last === todayStr() || stats.last === daysAgoStr(1) ? stats.streak : 0;
+  }
+  function recordStudyDay() {
+    const today = todayStr();
+    if (stats.last === today) return false;
+    stats.streak = stats.last === daysAgoStr(1) ? stats.streak + 1 : 1;
+    stats.best = Math.max(stats.best || 0, stats.streak);
+    stats.last = today;
+    stats.days = (stats.days || []).concat(today).slice(-60);
+    save(KEY.stats, stats);
+    renderStreakBadge();
+    return true;
+  }
+  function renderStreakBadge() {
+    const el = document.getElementById("streak");
+    const n = currentStreak();
+    el.textContent = "🔥 " + n;
+    el.title = t("streak.title", { n });
+    el.classList.toggle("cold", stats.last !== todayStr());
+  }
+  function weekDots() {
+    const labels = t("streak.week");
+    let html = '<div class="week">';
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const on = (stats.days || []).indexOf(dateStr(d)) >= 0;
+      html += '<div class="day' + (on ? " on" : "") + (i === 0 ? " today" : "") + '"><span>' + (on ? "🔥" : "") + "</span><small>" + esc(labels[d.getDay()]) + "</small></div>";
+    }
+    return html + "</div>";
+  }
+
+  // ---------- Text helpers ----------
+  const KANJI = "[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF々〆ヵヶ]+";
+  const FURI_RE = new RegExp("(" + KANJI + ")\\[([^\\]]+)\\]", "g");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  // 日本[にほん] -> <ruby>日本<rt>にほん</rt></ruby>
+  function ruby(s) {
+    return esc(s).replace(FURI_RE, "<ruby>$1<rt>$2</rt></ruby>");
+  }
+  function plainKanji(s) {
+    return String(s || "").replace(FURI_RE, "$1");
+  }
+  function plainReading(s) {
+    return String(s || "").replace(FURI_RE, "$2");
+  }
+
+  // ---------- i18n (the interface follows the mode) ----------
+  const STR = {
+    en: {
+      "nav.add": "Add word",
+      "nav.ranking": "Ranking",
+      "nav.settings": "Settings",
+      "nav.home": "Home",
+      footer: "Your words and progress are saved on this device. Turn on sync in Settings to share them with your other devices.",
+      "home.hello": "Kuromame: Ready to keep your English sharp? Woof!",
+      "home.todayCount": "{n} words to review today",
+      "home.nothing": "All caught up! Nice work.",
+      "home.start": "Start",
+      "home.continue": "Continue ({n} left)",
+      "home.practiceCat": "Practice every {cat} word",
+      "home.decks": "Your decks",
+      "home.new": "New",
+      "home.due": "Due",
+      "home.total": "words",
+      "home.study": "Study",
+      "home.edit": "Edit",
+      "home.newDeck": "+ New deck",
+      "home.importFile": "Import deck file",
+      "home.importHelp": "Got a .csv deck from a friend? Import it here.",
+      "home.focus": "Focus on",
+      "cat.all": "All",
+      "cat.business": "Business",
+      "cat.feelings": "Feelings & people",
+      "cat.thinking": "Thinking & logic",
+      "cat.idioms": "Idioms",
+      "cat.daily": "Everyday",
+      "cat.auto": "Auto (guess for me)",
+      "streak.title": "{n}-day streak",
+      "streak.days": "{n}-day streak!",
+      "streak.zero": "Study today to start a streak!",
+      "streak.best": "Best: {n} days",
+      "streak.week": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+      "streak.up": "🔥 Streak: {n} days!",
+      "study.showAnswer": "Show meaning",
+      "study.tap": "Do you know it? Tap to check.",
+      "study.forgot": "Forgot",
+      "study.remembered": "Remembered",
+      "study.next": "again {t}",
+      "study.left": "{n} left",
+      "study.back": "← Home",
+      "study.doneTitle": "All done for now!",
+      "study.doneText": "You remembered {r} of {n} words.",
+      "study.nothing": "Nothing to review right now.",
+      "study.nothingHint": "New words appear each day. You can raise the daily limit in Settings.",
+      "study.practice": "Practice all words anyway",
+      "study.min": "in a minute",
+      "study.d1": "tomorrow",
+      "study.d": "in {n} days",
+      "study.mo": "in {n} months",
+      "study.cheerGood": ["Nice!", "You got it!", "Woof!", "Good human!", "Yes!"],
+      "study.cheerBad": ["No worries!", "Next time!", "It'll stick!", "Ruff... almost!"],
+      "study.example": "Example",
+      "study.notes": "Note",
+      "add.title": "Add a new word",
+      "add.intro": "Ran into a word you didn't know? Save it here so it comes back for review.",
+      "add.deck": "Deck",
+      "form.word": "Word or phrase",
+      "form.reading": "Part of speech (optional)",
+      "form.meaning": "Meaning (in English)",
+      "form.example": "Example sentence (optional)",
+      "form.notes": "Notes (optional)",
+      "form.cat": "Category",
+      "form.add": "Add word",
+      "form.update": "Save changes",
+      "form.cancel": "Cancel",
+      "form.need": "Please fill in the word and its meaning.",
+      "form.editTitle": "Edit word",
+      "form.addedTo": "Added to {cat}!",
+      "deck.title": "Edit deck",
+      "deck.name": "Deck name",
+      "deck.desc": "Description",
+      "deck.save": "Save",
+      "deck.words": "Words ({n})",
+      "deck.del": "Delete",
+      "deck.edit": "Edit",
+      "deck.bulk": "Add many words at once",
+      "deck.bulkHelp": "Paste from a spreadsheet or CSV. One word per line: word, part of speech, meaning, example, notes. Categories are guessed automatically.",
+      "deck.bulkBtn": "Add these words",
+      "deck.export": "Download deck (.csv)",
+      "deck.resetProgress": "Reset progress",
+      "deck.deleteDeck": "Delete deck",
+      "deck.confirmDelete": "Delete this deck and all its words? This cannot be undone.",
+      "deck.confirmReset": "Forget all study progress for this deck?",
+      "deck.confirmCard": "Delete this word?",
+      "rank.title": "Toughest words",
+      "rank.intro": "The words you forget most, from hardest to easiest.",
+      "rank.empty": "No data yet. Study a few words and your ranking will appear here.",
+      "rank.forgot": "forgot {f} of {n}",
+      "rank.practice": "Practice the top {n}",
+      "settings.title": "Settings",
+      "settings.mode": "Mode",
+      "settings.newPerDay": "New words per day (per deck)",
+      "settings.readingOnFront": "Japanese mode: show the reading before flipping",
+      "settings.autoSpeak": "Read words aloud automatically",
+      "settings.on": "On",
+      "settings.off": "Off",
+      "sync.title": "Sync between devices",
+      "sync.notReady": "Automatic sync isn't switched on for this copy of the app yet. You can still move your data with Backup below.",
+      "sync.intro": "Use the same code on your laptop and iPhone, and your words, progress and streak stay the same on both, automatically.",
+      "sync.create": "Create a sync code",
+      "sync.enterLabel": "Already made a code on your other device? Enter it here:",
+      "sync.link": "Link",
+      "sync.bad": "That code doesn't look right. It's 12 letters and numbers, like ABCD-EFGH-JKLM.",
+      "sync.yourCode": "Your sync code",
+      "sync.codeHelp": "Enter this code in Settings on your other device. Keep it to yourself: anyone with the code can see your flashcards.",
+      "sync.now": "Sync now",
+      "sync.last": "Last synced: {t}",
+      "sync.never": "Not synced yet",
+      "sync.syncing": "Syncing…",
+      "sync.error": "Couldn't sync (offline?). It will try again automatically.",
+      "sync.stop": "Stop syncing on this device",
+      "sync.confirmStop": "Stop syncing on this device? Your words stay here, and your other device keeps its copy.",
+      "sync.copy": "Copy",
+      "sync.copied": "Copied",
+      "sync.linked": "Linked! Syncing now…",
+      "sync.done": "Synced ✓",
+      "install.title": "Install on iPhone",
+      "install.steps": "Open this page in Safari, tap the Share button (□↑), then “Add to Home Screen”. Kuromame will appear on your home screen and the app works offline.",
+      "install.done": "You're using the installed app. 🎉",
+      "settings.backup": "Backup",
+      "settings.backupHelp": "Download all your decks and progress as one file, then load it on another device or browser.",
+      "settings.export": "Download backup",
+      "settings.import": "Load backup",
+      "settings.restore": "Restore the 100-word templates",
+      "settings.resetAll": "Erase everything",
+      "settings.confirmResetAll": "Erase all decks and progress and start fresh?",
+      "settings.confirmImport": "Replace all current decks and progress with this backup?",
+      "toast.saved": "Saved",
+      "toast.added": "Added {n}!",
+      "toast.imported": "Imported \"{name}\" ({n} words)",
+      "toast.bad": "Couldn't read that",
+      "toast.restored": "Templates restored",
+      "toast.saveFailed": "Couldn't save (browser storage full or blocked)",
+      "toast.noVoice": "Your browser has no voice for this language",
+      speak: "Play audio",
+      speakSlow: "Play slowly",
+      "ipa.title": "Pronunciation guide",
+      "ipa.open": "📖 Pronunciation guide",
+      "ipa.intro": "The symbols between / / show how an English word sounds. Tap an example word to hear it.",
+      "ipa.note": "Audio uses your device's built-in voice, so it plays whole example words rather than single sounds.",
+      "ipa.inWord": "Sounds in “{w}”",
+      "ipa.tapHint": "Tap a symbol to jump to its explanation.",
+      "ipa.vowel": "Vowels",
+      "ipa.diphthong": "Two-part vowels and r-vowels",
+      "ipa.consonant": "Consonants",
+      "ipa.mark": "Marks",
+      "ipa.back": "← Back",
+      "ipa.what": "What do these symbols mean?",
+      "form.pron": "Pronunciation (IPA, optional)",
+      "form.pronHelp": "Leave empty and it's looked up automatically.",
+      notFound: "Not found",
+    },
+    ja: {
+      "nav.add": "単語を追加",
+      "nav.ranking": "ランキング",
+      "nav.settings": "設定",
+      "nav.home": "ホーム",
+      footer: "単語と学習記録はこの端末に保存されます。設定の「同期」をオンにすると、ほかの端末と共有できます。",
+      "home.hello": "クロマメ「今日も日本語をみがこうワン！」",
+      "home.todayCount": "今日の復習：{n} 語",
+      "home.nothing": "全部終わりました。おつかれさま！",
+      "home.start": "スタート",
+      "home.continue": "続きから（残り {n} 語）",
+      "home.practiceCat": "「{cat}」の言葉を全部練習",
+      "home.decks": "デッキ",
+      "home.new": "新規",
+      "home.due": "復習",
+      "home.total": "語",
+      "home.study": "学習",
+      "home.edit": "編集",
+      "home.newDeck": "＋ 新しいデッキ",
+      "home.importFile": "デッキを読み込む",
+      "home.importHelp": "友達からもらった .csv のデッキはここから読み込めます。",
+      "home.focus": "ジャンルをしぼる",
+      "cat.all": "すべて",
+      "cat.business": "ビジネス",
+      "cat.feelings": "気持ち・人柄",
+      "cat.thinking": "考え・論理",
+      "cat.idioms": "慣用句・四字熟語",
+      "cat.daily": "日常",
+      "cat.auto": "自動（おまかせ）",
+      "streak.title": "{n}日連続",
+      "streak.days": "{n}日連続！",
+      "streak.zero": "今日学習して連続記録をスタート！",
+      "streak.best": "最高記録：{n}日",
+      "streak.week": ["日", "月", "火", "水", "木", "金", "土"],
+      "streak.up": "🔥 {n}日連続！",
+      "study.showAnswer": "意味を見る",
+      "study.tap": "わかるかな？タップして確認。",
+      "study.forgot": "忘れた",
+      "study.remembered": "覚えてた",
+      "study.next": "次は{t}",
+      "study.left": "残り {n} 語",
+      "study.back": "← ホーム",
+      "study.doneTitle": "今日の分はおしまい！",
+      "study.doneText": "{n} 語中 {r} 語を覚えていました。",
+      "study.nothing": "今は復習する言葉がありません。",
+      "study.nothingHint": "新しい言葉は毎日追加されます。1日の数は設定で増やせます。",
+      "study.practice": "全部の言葉を練習する",
+      "study.min": "すぐ",
+      "study.d1": "明日",
+      "study.d": "{n}日後",
+      "study.mo": "{n}か月後",
+      "study.cheerGood": ["やったワン！", "さすが！", "その調子！", "バッチリ！", "ワン！"],
+      "study.cheerBad": ["ドンマイ！", "次こそワン！", "大丈夫！", "おしい！"],
+      "study.example": "例文",
+      "study.notes": "メモ",
+      "add.title": "新しい言葉を追加",
+      "add.intro": "知らない言葉に出会ったら、ここに保存。あとで復習に出てきます。",
+      "add.deck": "デッキ",
+      "form.word": "言葉",
+      "form.reading": "読み方（ひらがな）",
+      "form.meaning": "意味（日本語で）",
+      "form.example": "例文（任意）",
+      "form.notes": "メモ（任意）",
+      "form.cat": "ジャンル",
+      "form.add": "追加する",
+      "form.update": "変更を保存",
+      "form.cancel": "キャンセル",
+      "form.need": "言葉と意味を入力してください。",
+      "form.editTitle": "言葉を編集",
+      "form.addedTo": "「{cat}」に追加しました！",
+      "deck.title": "デッキを編集",
+      "deck.name": "デッキ名",
+      "deck.desc": "説明",
+      "deck.save": "保存",
+      "deck.words": "言葉（{n} 語）",
+      "deck.del": "削除",
+      "deck.edit": "編集",
+      "deck.bulk": "まとめて追加",
+      "deck.bulkHelp": "スプレッドシートや CSV から貼り付け。1行に1語：言葉, 読み方, 意味, 例文, メモ。ジャンルは自動で分類されます。",
+      "deck.bulkBtn": "まとめて追加する",
+      "deck.export": "デッキをダウンロード (.csv)",
+      "deck.resetProgress": "記録をリセット",
+      "deck.deleteDeck": "デッキを削除",
+      "deck.confirmDelete": "このデッキとすべての言葉を削除しますか？元に戻せません。",
+      "deck.confirmReset": "このデッキの学習記録を消去しますか？",
+      "deck.confirmCard": "この言葉を削除しますか？",
+      "rank.title": "苦手ランキング",
+      "rank.intro": "よく忘れる言葉の順に並んでいます。",
+      "rank.empty": "まだデータがありません。いくつか学習すると、ここにランキングが出ます。",
+      "rank.forgot": "{n} 回中 {f} 回忘れた",
+      "rank.practice": "上位 {n} 語を練習する",
+      "settings.title": "設定",
+      "settings.mode": "モード",
+      "settings.newPerDay": "1日の新しい言葉の数（デッキごと）",
+      "settings.readingOnFront": "日本語モード：めくる前に読み方を表示",
+      "settings.autoSpeak": "自動で読み上げる",
+      "settings.on": "オン",
+      "settings.off": "オフ",
+      "sync.title": "端末間の同期",
+      "sync.notReady": "このアプリではまだ自動同期が有効になっていません。下の「バックアップ」でデータを移すことはできます。",
+      "sync.intro": "パソコンとiPhoneで同じコードを使うと、単語・学習記録・連続記録が自動で同じになります。",
+      "sync.create": "同期コードを作る",
+      "sync.enterLabel": "別の端末でコードを作った場合は、ここに入力：",
+      "sync.link": "つなぐ",
+      "sync.bad": "コードが正しくないようです。ABCD-EFGH-JKLM のような英数字12文字です。",
+      "sync.yourCode": "あなたの同期コード",
+      "sync.codeHelp": "もう一方の端末の「設定」でこのコードを入力してください。コードを知っている人は単語帳を見られるので、他の人には教えないでください。",
+      "sync.now": "今すぐ同期",
+      "sync.last": "最終同期：{t}",
+      "sync.never": "まだ同期していません",
+      "sync.syncing": "同期中…",
+      "sync.error": "同期できませんでした（オフライン？）。自動でもう一度試します。",
+      "sync.stop": "この端末の同期をやめる",
+      "sync.confirmStop": "この端末の同期をやめますか？単語はこの端末に残り、もう一方の端末のデータもそのままです。",
+      "sync.copy": "コピー",
+      "sync.copied": "コピーしました",
+      "sync.linked": "つながりました！同期しています…",
+      "sync.done": "同期しました ✓",
+      "install.title": "iPhoneにインストール",
+      "install.steps": "Safariでこのページを開き、共有ボタン（□↑）→「ホーム画面に追加」をタップ。ホーム画面にクロマメが現れ、オフラインでも使えます。",
+      "install.done": "インストールしたアプリで使っています。🎉",
+      "settings.backup": "バックアップ",
+      "settings.backupHelp": "デッキと学習記録をファイルに保存し、別の端末やブラウザで読み込めます。",
+      "settings.export": "バックアップを保存",
+      "settings.import": "バックアップを読み込む",
+      "settings.restore": "100語テンプレートを元に戻す",
+      "settings.resetAll": "すべて消去",
+      "settings.confirmResetAll": "すべてのデッキと記録を消去して、最初からやり直しますか？",
+      "settings.confirmImport": "現在のデッキと記録を、このバックアップで置き換えますか？",
+      "toast.saved": "保存しました",
+      "toast.added": "{n} 語追加しました！",
+      "toast.imported": "「{name}」を読み込みました（{n} 語）",
+      "toast.bad": "読み込めませんでした",
+      "toast.restored": "テンプレートを元に戻しました",
+      "toast.saveFailed": "保存できませんでした（ブラウザの保存領域がいっぱいか無効です）",
+      "toast.noVoice": "このブラウザにはこの言語の音声がありません",
+      speak: "音声を再生",
+      speakSlow: "ゆっくり再生",
+      "ipa.title": "発音記号ガイド",
+      "ipa.open": "📖 発音記号ガイド",
+      "ipa.intro": "/ / の中の記号は、英単語の発音を表します。例の単語をタップすると音声が聞けます。",
+      "ipa.note": "音声は端末の読み上げ機能を使うため、記号ひとつではなく例の単語全体を再生します。",
+      "ipa.inWord": "「{w}」の発音",
+      "ipa.tapHint": "記号をタップすると、その説明に移動します。",
+      "ipa.vowel": "母音",
+      "ipa.diphthong": "二重母音・r のつく母音",
+      "ipa.consonant": "子音",
+      "ipa.mark": "記号",
+      "ipa.back": "← 戻る",
+      "ipa.what": "この記号の意味は？",
+      notFound: "見つかりません",
+    },
+  };
+  function t(key, vars) {
+    let s = (STR[settings.mode] || STR.en)[key];
+    if (s == null) s = STR.en[key] != null ? STR.en[key] : key;
+    if (vars) Object.keys(vars).forEach((k) => (s = s.split("{" + k + "}").join(vars[k])));
+    return s;
+  }
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const catLabel = (c) => (CAT_ICON[c] ? CAT_ICON[c] + " " : "") + t("cat." + c);
+
+  // ---------- Mascot: Kuromame (クロマメ) ----------
+  // The app's main character, a black shiba drawn from a photo of Yosuke's dog.
+  // mood: calm | happy | oops | think
+  function mascot(mood, size) {
+    size = size || 56;
+    const FUR = "#26262b", INK = "#161618", WHITE = "#fbf8f2", EYE = "#5a3420", TONGUE = "#ff7f98";
+    const eyes = {
+      calm: '<circle cx="37" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="63" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="38.6" cy="50.3" r="1.7" fill="#fff"/><circle cx="64.6" cy="50.3" r="1.7" fill="#fff"/>',
+      happy: '<path d="M31 54q6-8 12 0M57 54q6-8 12 0" fill="none" stroke="' + WHITE + '" stroke-width="3.6" stroke-linecap="round"/>',
+      oops: '<path d="M32 48l9 8M41 48l-9 8M59 48l9 8M68 48l-9 8" stroke="' + WHITE + '" stroke-width="3.4" stroke-linecap="round"/>',
+      think: '<circle cx="38" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="64" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="39.5" cy="48" r="1.7" fill="#fff"/><circle cx="65.5" cy="48" r="1.7" fill="#fff"/>',
+    }[mood] || "";
+    const mouth = {
+      calm: '<path d="M50 70v3M42 72q4 4 8 1q4 3 8-1" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M46.5 74.5q3.5 7 7 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2"/>',
+      happy: '<path d="M38 71q12 14 24 0z" fill="#3b1d24" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M43.5 75q0 16 6.5 16t6.5-16z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 78v8" stroke="#d9546f" stroke-width="1.6" stroke-linecap="round"/>',
+      oops: '<path d="M41 76q3-3 6 0t6 0t6 0" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M80 30q-5 7 0 9q5-2 0-9z" fill="#8fd3ff" stroke="' + INK + '" stroke-width="1.8"/>',
+      think: '<path d="M50 70v3" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="3.2" ry="3.6" fill="#3b1d24" stroke="' + INK + '" stroke-width="2"/>',
+    }[mood] || "";
+    return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Kuromame">' +
+      // ears
+      '<path d="M17 47L16 9q2-3 5-1l25 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M83 47L84 9q-2-3-5-1L54 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M22 36l-1-19l16 12z" fill="#7d7478"/><path d="M78 36l1-19l-16 12z" fill="#7d7478"/>' +
+      // collar
+      '<path d="M22 84q28 16 56 0l2 9q-30 17-60 0z" fill="#d7df3c" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M22 89q28 15 57 0" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
+      // head
+      '<path d="M50 20c22 0 37 15 37 36s-16 32-37 32s-37-11-37-32s15-36 37-36z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3"/>' +
+      // white cheeks and muzzle (urajiro)
+      '<path d="M17 64q8-10 20-6q7-4 13-3q6-1 13 3q12-4 20 6q-4 22-33 24q-29-2-33-24z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      // eyebrow spots
+      '<ellipse cx="36" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/><ellipse cx="64" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/>' +
+      eyes +
+      // nose
+      '<path d="M42.5 64q0-5 7.5-5t7.5 5q0 5-7.5 6.5q-7.5-1.5-7.5-6.5z" fill="' + INK + '"/><ellipse cx="47.5" cy="62" rx="2.2" ry="1.2" fill="#666"/>' +
+      mouth + "</svg>";
+  }
+
+  // ---------- UI helpers ----------
+  const app = document.getElementById("app");
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+  // In-page yes/no dialog (browser confirm() popups are blocked in some places).
+  function ask(message) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "modal";
+      wrap.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true">' + mascot("think", 56) + "<p>" + esc(message) + "</p>" +
+        '<div class="row center"><button type="button" data-a="0">' + esc(t("form.cancel")) + '</button><button type="button" class="btn-primary btn-danger-fill" data-a="1">OK</button></div></div>';
+      document.body.appendChild(wrap);
+      const done = (v) => {
+        wrap.remove();
+        document.removeEventListener("keydown", onKey, true);
+        resolve(v);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      document.addEventListener("keydown", onKey, true);
+      wrap.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-a]");
+        if (b) done(b.dataset.a === "1");
+        else if (e.target === wrap) done(false);
+      });
+      wrap.querySelector('[data-a="1"]').focus();
+    });
+  }
+  function applyChrome() {
+    document.documentElement.lang = settings.mode;
+    document.body.dataset.mode = settings.mode;
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+      el.setAttribute("aria-label", el.title);
+    });
+    document.querySelectorAll("#mode-switch button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.mode === settings.mode);
+      b.setAttribute("aria-pressed", b.dataset.mode === settings.mode);
+    });
+    document.getElementById("brand-mascot").innerHTML = mascot("calm", 34);
+    renderStreakBadge();
+  }
+  document.getElementById("mode-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.mode === settings.mode) return;
+    setMode(b.dataset.mode);
+  });
+  // Each mode remembers the screen you were on, so switching back takes you
+  // right where you left off (study sessions are saved too, see below).
+  function setMode(m) {
+    settings.lastRoute = settings.lastRoute || {};
+    settings.lastRoute[settings.mode] = location.hash || "#/";
+    settings.mode = m;
+    saveSettings();
+    applyChrome();
+    const back = settings.lastRoute[m] || "#/";
+    if ((location.hash || "#/") === back) render();
+    else location.hash = back;
+  }
+
+  function download(filename, text, type) {
+    const blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+  }
+  function pickFile(accept, cb) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => cb(String(reader.result), f.name);
+      reader.readAsText(f, "utf-8");
+    };
+    input.click();
+  }
+
+  // ---------- Speech ----------
+  function speak(text, lang, rate) {
+    if (!("speechSynthesis" in window) || !text) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "ja" ? "ja-JP" : "en-US";
+    const voices = synth.getVoices();
+    const v = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang));
+    if (v) u.voice = v;
+    else if (voices.length) toast(t("toast.noVoice"));
+    u.rate = rate || (lang === "ja" ? 0.95 : 1);
+    synth.speak(u);
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+
+  // ---------- English pronunciation lookup ----------
+  // English words you add get their pronunciation (IPA) filled in from a free
+  // online dictionary (dictionaryapi.dev). Only the word itself is sent.
+  const pronPending = {};
+  function lookupPron(word) {
+    const w = String(word || "").trim().toLowerCase();
+    if (!w || !window.fetch) return Promise.resolve(null);
+    return fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w))
+      .then((r) => (r.status === 404 ? [] : r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return null; // network or server problem: try again another time
+        for (const entry of data) {
+          const text = entry.phonetic || ((entry.phonetics || []).find((ph) => ph.text) || {}).text;
+          if (text) return text.startsWith("/") || text.startsWith("[") ? text : "/" + text + "/";
+        }
+        return ""; // the dictionary doesn't know this one
+      })
+      .catch(() => null);
+  }
+  function fillPron(card, onDone) {
+    if (card.pron || card.pronChecked || pronPending[card.id]) return;
+    pronPending[card.id] = true;
+    lookupPron(card.word).then((ipa) => {
+      delete pronPending[card.id];
+      if (ipa === null) return;
+      if (ipa) {
+        card.pron = ipa;
+        card.u = Date.now();
+      }
+      else card.pronChecked = true;
+      saveDecks();
+      if (ipa && onDone) onDone(ipa);
+    });
+  }
+
+  // ---------- CSV ----------
+  function parseDelimited(text, lang) {
+    text = text.replace(/^﻿/, "");
+    const firstLine = text.split(/\r?\n/)[0] || "";
+    const delim = firstLine.includes("\t") ? "\t" : ",";
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else inQ = false;
+        } else field += c;
+      } else if (c === '"' && field === "") inQ = true;
+      else if (c === delim) {
+        row.push(field);
+        field = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+      } else field += c;
+    }
+    if (field !== "" || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    const cleaned = rows.map((r) => r.map((x) => x.trim())).filter((r) => r[0]);
+    if (cleaned.length && /^(word|言葉|単語)$/i.test(cleaned[0][0])) cleaned.shift();
+    // Accept both "word, reading, meaning, ..." and the short "word, meaning" form.
+    return cleaned
+      .map((r) =>
+        r.length === 2
+          ? { word: r[0], reading: "", meaning: r[1], example: "", notes: "", cat: "" }
+          : { word: r[0], reading: r[1] || "", meaning: r[2] || "", example: r[3] || "", notes: r[4] || "", cat: CATEGORIES.indexOf(r[5]) >= 0 ? r[5] : "", pron: r[6] || "" }
+      )
+      .filter((c) => c.meaning)
+      .map((c) => {
+        c.id = uid();
+        if (!c.cat) c.cat = guessCategory(c, lang);
+        return c;
+      });
+  }
+  function csvCell(s) {
+    s = String(s || "");
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function deckToCsv(deck) {
+    const lines = [["word", "reading", "meaning", "example", "notes", "category", "pronunciation"].join(",")];
+    deck.cards.forEach((c) => lines.push([c.word, c.reading, c.meaning, c.example, c.notes, catOf(c, deck.lang), c.pron].map(csvCell).join(",")));
+    return "﻿" + lines.join("\r\n") + "\r\n";
+  }
+
+  // ---------- Spaced repetition ----------
+  // Two buttons: Remembered pushes the word further out each time
+  // (1 day, 3 days, then ~2.5x longer). Forgot brings it back in a minute
+  // and starts its schedule over.
+  function schedule(p, remembered) {
+    const s = p ? Object.assign({}, p) : { reps: 0, interval: 0, ease: 2.5, reviews: 0, forgot: 0 };
+    s.reviews = (s.reviews || 0) + 1;
+    s.lastSeen = Date.now();
+    if (!remembered) {
+      s.forgot = (s.forgot || 0) + 1;
+      s.reps = 0;
+      s.interval = 0;
+      s.ease = Math.max(1.3, s.ease - 0.2);
+      s.due = Date.now() + 60 * 1000;
+      return s;
+    }
+    let iv;
+    if (s.reps === 0) iv = 1;
+    else if (s.reps === 1) iv = 3;
+    else iv = Math.max(s.interval + 1, Math.round(s.interval * s.ease));
+    s.ease = Math.min(3, s.ease + 0.05);
+    s.interval = iv;
+    s.reps++;
+    s.due = startOfToday() + iv * DAY;
+    return s;
+  }
+  function fmtNext(s) {
+    let txt;
+    if (s.interval === 0) txt = t("study.min");
+    else if (s.interval === 1) txt = t("study.d1");
+    else if (s.interval < 31) txt = t("study.d", { n: s.interval });
+    else txt = t("study.mo", { n: Math.round(s.interval / 30) });
+    return t("study.next", { t: txt });
+  }
+
+  function newLeft(deck) {
+    return Math.max(0, settings.newPerDay - (daily().newSeen[deck.id] || 0));
+  }
+  function deckCounts(deck, filtered) {
+    const now = Date.now();
+    let due = 0;
+    let fresh = 0;
+    let total = 0;
+    deck.cards.forEach((c) => {
+      if (filtered && !inFilter(c, deck.lang)) return;
+      total++;
+      const p = progress[pkey(deck.id, c.id)];
+      if (!p) fresh++;
+      else if (p.due <= now) due++;
+    });
+    return { due, fresh: Math.min(fresh, newLeft(deck)), total };
+  }
+
+  // Struggle score: how often you forget a word (smoothed so one miss
+  // doesn't outrank a word you've missed many times).
+  function struggleList() {
+    const list = [];
+    modeDecks().forEach((d) =>
+      d.cards.forEach((c) => {
+        const p = progress[pkey(d.id, c.id)];
+        if (!p || !p.reviews || !p.forgot) return;
+        list.push({ deck: d, card: c, p, score: (p.forgot + 1) / (p.reviews + 2) });
+      })
+    );
+    return list.sort((a, b) => b.score - a.score || b.p.forgot - a.p.forgot);
+  }
+
+  // ---------- Study session ----------
+  // One session per mode is saved (which words are left, how many done),
+  // so you can switch language, leave, or even close the page and resume.
+  let session = null; // the live session on screen
+  const savedSessions = load(KEY.sessions, {});
+  function persistSession() {
+    if (!session) return;
+    savedSessions[session.mode] = {
+      id: session.id, route: session.route, date: session.date, keys: session.queue.map((i) => i.key),
+      done: session.done, remembered: session.remembered, total: session.total, flipped: session.flipped,
+    };
+    save(KEY.sessions, savedSessions);
+  }
+  function dropSession(mode) {
+    delete savedSessions[mode];
+    save(KEY.sessions, savedSessions);
+  }
+  function resolveKey(key) {
+    const i = key.indexOf("|");
+    const d = findDeck(key.slice(0, i));
+    const c = d && d.cards.find((x) => x.id === key.slice(i + 1));
+    return c ? { deck: d, card: c, key } : null;
+  }
+  function savedFor(mode) {
+    const st = savedSessions[mode];
+    return st && st.date === todayStr() && st.keys && st.keys.length ? st : null;
+  }
+  function restoreSession(id) {
+    const st = savedFor(settings.mode);
+    if (!st || st.id !== id) return null;
+    const queue = st.keys.map(resolveKey).filter(Boolean);
+    if (!queue.length) return null;
+    return {
+      id, route: st.route, date: st.date, mode: settings.mode, queue, done: st.done || 0, remembered: st.remembered || 0,
+      total: Math.max(st.total || 0, queue.length), flipped: !!st.flipped, scheduling: /:due(:|$)/.test(id), reaction: null,
+    };
+  }
+  const sessionId = (target, kind) => target + ":" + kind + (target === "all" ? ":" + settings.cat : "");
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // target: "all" (every deck in this mode, using the category filter), "tough" (ranking), or a deck id
+  // kind: "due" (normal, scheduled) or "practice" (every word, schedule unchanged)
+  function buildSession(target, kind) {
+    const now = Date.now();
+    const all = target === "all";
+    const list = all ? modeDecks() : target === "tough" ? [] : [findDeck(target)].filter(Boolean);
+    let queue = [];
+    if (target === "tough") {
+      queue = shuffle(struggleList().slice(0, 20).map((x) => ({ deck: x.deck, card: x.card, key: pkey(x.deck.id, x.card.id) })));
+    } else if (kind === "practice") {
+      list.forEach((d) => d.cards.forEach((c) => {
+        if (!all || inFilter(c, d.lang)) queue.push({ deck: d, card: c, key: pkey(d.id, c.id) });
+      }));
+      shuffle(queue);
+    } else {
+      const due = [];
+      const fresh = [];
+      list.forEach((d) => {
+        const n = newLeft(d);
+        let taken = 0;
+        d.cards.forEach((c) => {
+          if (all && !inFilter(c, d.lang)) return;
+          const key = pkey(d.id, c.id);
+          const p = progress[key];
+          const item = { deck: d, card: c, key };
+          if (!p) {
+            if (taken < n) {
+              fresh.push(item);
+              taken++;
+            }
+          } else if (p.due <= now) due.push(item);
+        });
+      });
+      due.sort((a, b) => progress[a.key].due - progress[b.key].due);
+      // Mix new words in among the reviews
+      queue = due.slice();
+      fresh.forEach((item, i) => {
+        const pos = Math.min(queue.length, Math.round(((i + 1) * due.length) / (fresh.length + 1)) + i);
+        queue.splice(pos, 0, item);
+      });
+    }
+    return { id: sessionId(target, kind), route: location.hash, date: todayStr(), mode: settings.mode, queue, done: 0, remembered: 0, total: queue.length, flipped: false, scheduling: kind === "due", reaction: null, streakUp: false };
+  }
+
+  function renderStudy(target, kind) {
+    if (target !== "all" && target !== "tough") {
+      const d = findDeck(target);
+      if (!d) return renderNotFound();
+      if (d.lang !== settings.mode) {
+        settings.mode = d.lang;
+        saveSettings();
+        applyChrome();
+      }
+    }
+    const sid = sessionId(target, kind);
+    if (!session || session.id !== sid || session.mode !== settings.mode) {
+      session = restoreSession(sid) || buildSession(target, kind);
+      persistSession();
+    }
+    const s = session;
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
+    const bar =
+      '<div class="study-top"><a class="btn" href="#/">' + esc(t("study.back")) + "</a>" +
+      '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
+      '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
+
+    if (!s.queue.length) {
+      if (s.total === 0) {
+        app.innerHTML = bar +
+          '<div class="done panel">' + mascot("calm", 96) + "<h2>" + esc(t("study.nothing")) + '</h2><p class="muted">' + esc(t("study.nothingHint")) + "</p>" +
+          (target !== "tough" ? '<a class="btn btn-primary" href="#/practice/' + encodeURIComponent(target) + '">' + esc(t("study.practice")) + "</a>" : "") +
+          "</div>";
+      } else {
+        app.innerHTML = bar +
+          '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
+          '<div class="streak-card">' + '<div class="streak-big">' + esc(t("streak.days", { n: currentStreak() })) + "</div>" + weekDots() + "</div>" +
+          '<div class="row center"><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
+      }
+      dropSession(settings.mode);
+      session = null;
+      return;
+    }
+
+    const reaction = s.reaction ? '<div class="bubble bubble-' + s.reaction.mood + '">' + esc(s.reaction.text) + "</div>" : "";
+    const buddy = '<div class="buddy">' + mascot(s.reaction ? s.reaction.mood : s.flipped ? "think" : "calm", 64) + reaction + "</div>";
+    s.reaction = null;
+
+    const item = s.queue[0];
+    const c = item.card;
+    const lang = item.deck.lang;
+    const isJa = lang === "ja";
+    const speakBtn = (what, icon, label) => '<button class="speak" type="button" data-speak="' + what + '" aria-label="' + esc(label || t("speak")) + '" title="' + esc(label || t("speak")) + '">' + (icon || "🔊") + "</button>";
+    const showReadingNow = c.reading && (s.flipped || !isJa || settings.readingOnFront);
+
+    let inner = '<span class="cat-tag">' + esc(catLabel(catOf(c, lang))) + "</span>" +
+      '<div class="word-wrap"><div class="word" lang="' + lang + '">' + esc(c.word) + "</div>" +
+      (isJa ? "" : '<a class="pron" id="pron" href="#/ipa/' + encodeURIComponent(c.word) + '" title="' + esc(t("ipa.what")) + '"><span id="pron-text">' + esc(c.pron || "") + '</span> <span class="pron-help">?</span></a>') +
+      (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") +
+      '<div class="speak-row">' + speakBtn("word") + (isJa ? "" : speakBtn("slow", "🐢", t("speakSlow"))) + "</div></div>";
+    if (s.flipped) {
+      inner += '<div class="answer" lang="' + lang + '"><div class="meaning">' + ruby(c.meaning) + "</div>";
+      if (c.example) inner += '<div class="example"><span class="tag">' + esc(t("study.example")) + "</span> " + ruby(c.example) + " " + speakBtn("example") + "</div>";
+      if (c.notes) inner += '<div class="notes"><span class="tag">' + esc(t("study.notes")) + "</span> " + ruby(c.notes) + "</div>";
+      inner += "</div>";
+    } else {
+      inner += '<div class="tap-hint">' + esc(t("study.tap")) + "</div>";
+    }
+
+    let controls;
+    if (!s.flipped) {
+      controls = '<button class="btn-primary show-btn" id="show" type="button">' + esc(t("study.showAnswer")) + ' <span class="kbd">Space</span></button>';
+    } else {
+      const p = progress[item.key];
+      const nextBad = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, false))) + "</small>" : "";
+      const nextGood = s.scheduling ? "<small>" + esc(fmtNext(schedule(p, true))) + "</small>" : "";
+      controls = '<div class="grades">' +
+        '<button type="button" class="g-forgot" data-grade="0"><span class="g-emoji">😵</span><span class="g-label">' + esc(t("study.forgot")) + "</span>" + nextBad + '<span class="kbd">1</span></button>' +
+        '<button type="button" class="g-remembered" data-grade="1"><span class="g-emoji">😎</span><span class="g-label">' + esc(t("study.remembered")) + "</span>" + nextGood + '<span class="kbd">2</span></button>' +
+        "</div>";
+    }
+
+    app.innerHTML = bar + buddy + '<div class="flashcard' + (s.flipped ? " flipped" : "") + '" id="card">' + inner + "</div>" + controls;
+
+    const say = (what) => {
+      if (what === "word") speak(isJa && c.reading ? c.reading : c.word, lang);
+      else if (what === "slow") speak(c.word, lang, 0.6);
+      else speak(isJa ? plainReading(c.example) : c.example, lang);
+    };
+    app.querySelectorAll("[data-speak]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        say(b.dataset.speak);
+      })
+    );
+    const flip = () => {
+      if (s.flipped) return;
+      s.flipped = true;
+      persistSession();
+      renderStudy(target, kind);
+    };
+    document.getElementById("card").addEventListener("click", flip);
+    const pronLink = document.getElementById("pron");
+    if (pronLink) {
+      if (!c.pron) pronLink.classList.add("empty");
+      pronLink.addEventListener("click", (e) => e.stopPropagation());
+    }
+    if (!isJa && !c.pron) fillPron(c, (ipa) => {
+      const el = document.getElementById("pron-text");
+      if (el && s.queue[0] === item) {
+        el.textContent = ipa;
+        el.parentNode.classList.remove("empty");
+      }
+    });
+    const showBtn = document.getElementById("show");
+    if (showBtn) showBtn.addEventListener("click", flip);
+    app.querySelectorAll("[data-grade]").forEach((b) => b.addEventListener("click", () => grade(b.dataset.grade === "1")));
+
+    if (!s.flipped && settings.autoSpeak && s.lastSpoken !== item) {
+      s.lastSpoken = item;
+      say("word");
+    }
+
+    function grade(remembered) {
+      const wasNew = !progress[item.key];
+      if (s.scheduling) {
+        progress[item.key] = schedule(progress[item.key], remembered);
+        if (wasNew) markNewSeen(item.deck.id);
+      } else {
+        // Practice still counts toward your ranking, without changing the schedule.
+        const p = progress[item.key];
+        if (p) {
+          p.reviews = (p.reviews || 0) + 1;
+          p.lastSeen = Date.now();
+          if (!remembered) p.forgot = (p.forgot || 0) + 1;
+        }
+      }
+      saveProgress();
+      const streakUp = recordStudyDay();
+      s.queue.shift();
+      if (remembered) {
+        s.done++;
+        s.remembered++;
+      } else {
+        // Show it again a few words later
+        s.queue.splice(Math.min(3, s.queue.length), 0, item);
+      }
+      s.reaction = streakUp
+        ? { mood: "happy", text: t("streak.up", { n: currentStreak() }) }
+        : remembered
+        ? { mood: "happy", text: pick(t("study.cheerGood")) }
+        : { mood: "oops", text: pick(t("study.cheerBad")) };
+      s.flipped = false;
+      persistSession();
+      renderStudy(target, kind);
+    }
+    s.keyHandler = (e) => {
+      if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+      if (!s.flipped && (e.key === " " || e.key === "Enter")) {
+        e.preventDefault();
+        flip();
+      } else if (s.flipped && (e.key === "1" || e.key === "ArrowLeft")) grade(false);
+      else if (s.flipped && (e.key === "2" || e.key === "ArrowRight")) grade(true);
+    };
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (session && session.keyHandler && /^#\/(study|practice)\//.test(location.hash)) session.keyHandler(e);
+  });
+
+  // ---------- Home ----------
+  function renderHome() {
+    session = null;
+    const ds = modeDecks();
+    let dueTotal = 0;
+    let wordsInCat = 0;
+    const catCounts = { all: 0 };
+    ds.forEach((d) => {
+      const c = deckCounts(d, true);
+      dueTotal += c.due + c.fresh;
+      wordsInCat += c.total;
+      d.cards.forEach((card) => {
+        const k = catOf(card, d.lang);
+        catCounts[k] = (catCounts[k] || 0) + 1;
+        catCounts.all++;
+      });
+    });
+    saveDecks(); // keeps any categories guessed just now
+    const streak = currentStreak();
+    const resume = savedFor(settings.mode);
+
+    let html = '<section class="hero panel"><div class="hero-top">' + mascot(dueTotal ? "calm" : "happy", 84) +
+      '<div class="hero-text"><div class="muted">' + esc(t("home.hello")) + "</div>" +
+      '<div class="hero-count">' + esc(dueTotal ? t("home.todayCount", { n: dueTotal }) : t("home.nothing")) + "</div></div></div>" +
+      '<div class="streak-row"><div><div class="streak-big">' + esc(streak ? "🔥 " + t("streak.days", { n: streak }) : t("streak.zero")) + "</div>" +
+      (stats.best ? '<div class="muted small">' + esc(t("streak.best", { n: stats.best })) + "</div>" : "") + "</div>" + weekDots() + "</div>" +
+      '<div class="cats-label muted small">' + esc(t("home.focus")) + '</div><div class="cats">' +
+      ["all"].concat(CATEGORIES).filter((k) => k === "all" || catCounts[k]).map((k) =>
+        '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + esc(k === "all" ? t("cat.all") : catLabel(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
+      ).join("") + "</div>" +
+      '<div class="row hero-actions">' +
+      (resume ? '<a class="btn btn-primary btn-big" href="#/resume">' + esc(t("home.continue", { n: resume.keys.length })) + " →</a>" : "") +
+      (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
+      (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
+      "</div></section>";
+    html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a>" +
+      (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + esc(t("ipa.open")) + "</a>" : "") + "</div>";
+    html += "<h2>" + esc(t("home.decks")) + '</h2><div class="deck-list">' + ds.map((d) => {
+      const c = deckCounts(d, false);
+      return '<div class="deck"><div class="deck-info"><div class="deck-name">' + esc(d.name) + "</div>" +
+        (d.description ? '<div class="deck-desc">' + esc(d.description) + "</div>" : "") +
+        '<div class="counts"><span class="pill pill-new">' + esc(t("home.new")) + " " + c.fresh + '</span><span class="pill pill-due">' + esc(t("home.due")) + " " + c.due +
+        '</span><span class="muted small">' + c.total + " " + esc(t("home.total")) + "</span></div></div>" +
+        '<div class="row"><a class="btn" href="#/deck/' + encodeURIComponent(d.id) + '">' + esc(t("home.edit")) + "</a>" +
+        '<a class="btn btn-primary" href="#/study/' + encodeURIComponent(d.id) + '">' + esc(t("home.study")) + "</a></div></div>";
+    }).join("") + "</div>";
+    html += '<div class="row" style="margin-top:14px"><button id="new-deck" type="button">' + esc(t("home.newDeck")) +
+      '</button><button id="import-deck" type="button" title="' + esc(t("home.importHelp")) + '">' + esc(t("home.importFile")) + "</button></div>";
+    app.innerHTML = html;
+
+    app.querySelectorAll("[data-cat]").forEach((b) =>
+      b.addEventListener("click", () => {
+        settings.cat = b.dataset.cat;
+        saveSettings();
+        renderHome();
+      })
+    );
+    document.getElementById("new-deck").addEventListener("click", () => {
+      const d = { id: uid(), u: Date.now(), lang: settings.mode, name: settings.mode === "ja" ? "新しいデッキ" : "New deck", description: "", cards: [] };
+      decks.push(d);
+      saveDecks();
+      location.hash = "#/deck/" + encodeURIComponent(d.id);
+    });
+    document.getElementById("import-deck").addEventListener("click", () =>
+      pickFile(".csv,.tsv,.txt,text/csv", (text, filename) => {
+        const cards = parseDelimited(text, settings.mode);
+        if (!cards.length) return toast(t("toast.bad"));
+        const name = filename.replace(/\.(csv|tsv|txt)$/i, "");
+        decks.push({ id: uid(), u: Date.now(), lang: settings.mode, name, description: "", cards });
+        saveDecks();
+        toast(t("toast.imported", { name, n: cards.length }));
+        render();
+      })
+    );
+  }
+
+  // ---------- Word form (shared by "Add word" and the deck editor) ----------
+  function wordFormHtml(lang, deckSelect) {
+    const isJa = lang === "ja";
+    return '<div class="panel" id="card-form"><h2 class="form-title" id="form-title">' + esc(deckSelect ? t("add.title") : t("nav.add")) + "</h2>" +
+      (deckSelect || "") +
+      '<div class="grid2"><div><label for="f-word">' + esc(t("form.word")) + '</label><input type="text" id="f-word" lang="' + lang + '" autocomplete="off"></div>' +
+      '<div><label for="f-reading">' + esc(t("form.reading")) + '</label><input type="text" id="f-reading" lang="' + lang + '" autocomplete="off" placeholder="' + (isJa ? "あいまい" : "noun / verb / adj.") + '"></div></div>' +
+      (isJa ? "" : '<label for="f-pron">' + esc(t("form.pron")) + '</label><input type="text" id="f-pron" lang="en" autocomplete="off" placeholder="/juːˈbɪkwɪtəs/"><div class="help">' + esc(t("form.pronHelp")) + "</div>") +
+      '<label for="f-meaning">' + esc(t("form.meaning")) + '</label><textarea id="f-meaning" lang="' + lang + '" rows="2"></textarea>' +
+      '<label for="f-example">' + esc(t("form.example")) + '</label><input type="text" id="f-example" lang="' + lang + '" autocomplete="off">' +
+      (isJa ? '<div class="help">漢字の後ろに [ ] でふりがなを付けられます：曖昧[あいまい]</div>' : "") +
+      '<div class="grid2"><div><label for="f-notes">' + esc(t("form.notes")) + '</label><input type="text" id="f-notes" lang="' + lang + '" autocomplete="off"></div>' +
+      '<div><label for="f-cat">' + esc(t("form.cat")) + '</label><select id="f-cat"><option value="">' + esc(t("cat.auto")) + "</option>" +
+      CATEGORIES.map((k) => '<option value="' + k + '">' + esc(catLabel(k)) + "</option>").join("") + "</select></div></div>" +
+      '<div class="row" style="margin-top:14px"><button class="btn-primary" id="f-save" type="button">' + esc(t("form.add")) + '</button><button id="f-cancel" type="button" hidden>' + esc(t("form.cancel")) + "</button></div></div>";
+  }
+  function wireWordForm(getDeck, onSaved) {
+    const $ = (id) => document.getElementById(id);
+    const fields = { word: $("f-word"), reading: $("f-reading"), meaning: $("f-meaning"), example: $("f-example"), notes: $("f-notes") };
+    if ($("f-pron")) fields.pron = $("f-pron");
+    const catSel = $("f-cat");
+    const title = $("form-title");
+    const origTitle = title.textContent;
+    const api = { editingId: null };
+    api.reset = () => {
+      api.editingId = null;
+      Object.values(fields).forEach((f) => (f.value = ""));
+      catSel.value = "";
+      title.textContent = origTitle;
+      $("f-save").textContent = t("form.add");
+      $("f-cancel").hidden = true;
+    };
+    api.edit = (c) => {
+      api.editingId = c.id;
+      Object.keys(fields).forEach((k) => (fields[k].value = c[k] || ""));
+      catSel.value = c.cat || "";
+      title.textContent = t("form.editTitle");
+      $("f-save").textContent = t("form.update");
+      $("f-cancel").hidden = false;
+      $("card-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    $("f-save").addEventListener("click", () => {
+      const deck = getDeck();
+      const v = {};
+      Object.keys(fields).forEach((k) => (v[k] = fields[k].value.trim()));
+      if (!v.word || !v.meaning) return toast(t("form.need"));
+      v.cat = catSel.value || guessCategory(v, deck.lang);
+      if (api.editingId) {
+        var card = deck.cards.find((c) => c.id === api.editingId);
+        if (card.word !== v.word) delete card.pronChecked;
+        Object.assign(card, v, { u: Date.now() });
+        toast(t("toast.saved"));
+      } else {
+        var card = Object.assign({ id: uid(), u: Date.now() }, v);
+        deck.cards.push(card);
+        toast(t("form.addedTo", { cat: catLabel(v.cat) }));
+      }
+      saveDecks();
+      api.reset();
+      fields.word.focus();
+      if (onSaved) onSaved();
+      if (deck.lang === "en" && !card.pron) fillPron(card, () => onSaved && onSaved());
+    });
+    [fields.word, fields.reading, fields.pron, fields.example, fields.notes].filter(Boolean).forEach((f) =>
+      f.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) $("f-save").click();
+      })
+    );
+    $("f-cancel").addEventListener("click", api.reset);
+    return api;
+  }
+
+  function renderAdd() {
+    session = null;
+    const ds = modeDecks();
+    const lastId = settings.lastAddDeck && ds.some((d) => d.id === settings.lastAddDeck) ? settings.lastAddDeck : "mine-" + settings.mode;
+    const select = '<label for="f-deck">' + esc(t("add.deck")) + '</label><select id="f-deck">' +
+      ds.map((d) => '<option value="' + esc(d.id) + '"' + (d.id === lastId ? " selected" : "") + ">" + esc(d.name) + "</option>").join("") + "</select>";
+    app.innerHTML = '<div class="add-head">' + mascot("happy", 64) + '<p class="muted">' + esc(t("add.intro")) + "</p></div>" + wordFormHtml(settings.mode, select);
+    const sel = document.getElementById("f-deck");
+    sel.addEventListener("change", () => {
+      settings.lastAddDeck = sel.value;
+      saveSettings();
+    });
+    wireWordForm(() => findDeck(sel.value));
+    document.getElementById("f-word").focus();
+  }
+
+  // ---------- Deck editor ----------
+  function renderDeck(deckId) {
+    session = null;
+    const deck = findDeck(deckId);
+    if (!deck) return renderNotFound();
+    if (deck.lang !== settings.mode) {
+      settings.mode = deck.lang;
+      saveSettings();
+      applyChrome();
+    }
+
+    function rows() {
+      return deck.cards.map((c) =>
+        '<tr><td class="w-cell" lang="' + deck.lang + '"><strong>' + esc(c.word) + "</strong>" + (c.pron ? '<div class="help">' + esc(c.pron) + "</div>" : "") + (c.reading ? '<div class="help">' + esc(c.reading) + "</div>" : "") +
+        '</td><td lang="' + deck.lang + '">' + esc(plainKanji(c.meaning)) + '<div class="help">' + esc(catLabel(catOf(c, deck.lang))) + "</div></td>" +
+        '<td class="actions"><button type="button" data-edit="' + esc(c.id) + '">' + esc(t("deck.edit")) + '</button> <button type="button" class="btn-danger" data-del="' + esc(c.id) + '">' + esc(t("deck.del")) + "</button></td></tr>"
+      ).join("");
+    }
+
+    app.innerHTML =
+      '<div class="row"><a class="btn" href="#/">' + esc(t("study.back")) + '</a><span class="spacer"></span><a class="btn btn-primary" href="#/study/' + encodeURIComponent(deck.id) + '">' + esc(t("home.study")) + "</a></div>" +
+      "<h1>" + esc(t("deck.title")) + "</h1>" +
+      '<div class="panel"><label for="d-name">' + esc(t("deck.name")) + '</label><input type="text" id="d-name" value="' + esc(deck.name) + '">' +
+      '<label for="d-desc">' + esc(t("deck.desc")) + '</label><input type="text" id="d-desc" value="' + esc(deck.description || "") + '">' +
+      '<div class="row" style="margin-top:12px"><button id="d-save" type="button">' + esc(t("deck.save")) + "</button></div></div>" +
+      '<div style="height:14px"></div>' + wordFormHtml(deck.lang) +
+      '<details class="panel" style="margin-top:14px"><summary>' + esc(t("deck.bulk")) + '</summary><p class="help">' + esc(t("deck.bulkHelp")) + "</p>" +
+      '<textarea id="bulk" lang="' + deck.lang + '" placeholder="' + (deck.lang === "ja" ? "曖昧,あいまい,はっきりしないこと。" : "ubiquitous,adj.,Found everywhere.") + '"></textarea><div class="row" style="margin-top:8px"><button id="bulk-add" type="button">' + esc(t("deck.bulkBtn")) + "</button></div></details>" +
+      '<h2 id="card-count">' + esc(t("deck.words", { n: deck.cards.length })) + '</h2><table class="card-table"><tbody id="rows">' + rows() + "</tbody></table>" +
+      '<div class="row" style="margin-top:24px"><button id="export" type="button">' + esc(t("deck.export")) + '</button><button id="reset" type="button">' + esc(t("deck.resetProgress")) +
+      '</button><span class="spacer"></span><button id="delete" type="button" class="btn-danger">' + esc(t("deck.deleteDeck")) + "</button></div>";
+
+    const $ = (id) => document.getElementById(id);
+    function refresh() {
+      $("rows").innerHTML = rows();
+      $("card-count").textContent = t("deck.words", { n: deck.cards.length });
+    }
+    const form = wireWordForm(() => deck, refresh);
+
+    $("d-save").addEventListener("click", () => {
+      deck.name = $("d-name").value.trim() || deck.name;
+      deck.description = $("d-desc").value.trim();
+      deck.u = Date.now();
+      saveDecks();
+      toast(t("toast.saved"));
+    });
+    $("rows").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.edit) {
+        const c = deck.cards.find((x) => x.id === btn.dataset.edit);
+        if (c) form.edit(c);
+      } else if (btn.dataset.del) {
+        if (!(await ask(t("deck.confirmCard")))) return;
+        deck.cards = deck.cards.filter((x) => x.id !== btn.dataset.del);
+        delete progress[pkey(deck.id, btn.dataset.del)];
+        bury(deck.id + "|" + btn.dataset.del);
+        saveTomb();
+        saveDecks();
+        saveProgress();
+        if (form.editingId === btn.dataset.del) form.reset();
+        refresh();
+      }
+    });
+    $("bulk-add").addEventListener("click", () => {
+      const cards = parseDelimited($("bulk").value, deck.lang);
+      if (!cards.length) return toast(t("toast.bad"));
+      cards.forEach((c) => (c.u = Date.now()));
+      deck.cards.push(...cards);
+      saveDecks();
+      $("bulk").value = "";
+      refresh();
+      toast(t("toast.added", { n: cards.length }));
+    });
+    $("export").addEventListener("click", () => download(deck.name.replace(/[\\/:*?"<>|]/g, "_") + ".csv", deckToCsv(deck), "text/csv;charset=utf-8"));
+    $("reset").addEventListener("click", async () => {
+      if (!(await ask(t("deck.confirmReset")))) return;
+      Object.keys(progress).forEach((k) => {
+        if (k.startsWith(deck.id + "|")) {
+          delete progress[k];
+          bury("p:" + k);
+        }
+      });
+      saveProgress();
+      saveTomb();
+      toast(t("toast.saved"));
+    });
+    $("delete").addEventListener("click", async () => {
+      if (!(await ask(t("deck.confirmDelete")))) return;
+      decks = decks.filter((d) => d !== deck);
+      bury(deck.id);
+      Object.keys(progress).forEach((k) => {
+        if (k.startsWith(deck.id + "|")) {
+          delete progress[k];
+          bury("p:" + k);
+        }
+      });
+      ensureMyWords();
+      saveDecks();
+      saveProgress();
+      saveTomb();
+      location.hash = "#/";
+    });
+  }
+
+  // ---------- Ranking ----------
+  function renderRanking() {
+    session = null;
+    const list = struggleList();
+    let html = '<div class="add-head">' + mascot(list.length ? "oops" : "calm", 64) + "<div><h1>" + esc(t("rank.title")) + '</h1><p class="muted">' + esc(t("rank.intro")) + "</p></div></div>";
+    if (!list.length) {
+      html += '<div class="panel muted">' + esc(t("rank.empty")) + "</div>";
+    } else {
+      html += '<div class="row" style="margin-bottom:12px"><a class="btn btn-primary" href="#/practice/tough">' + esc(t("rank.practice", { n: Math.min(20, list.length) })) + "</a></div>";
+      html += '<ol class="rank">' + list.slice(0, 50).map((x, i) => {
+        const medal = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+        const pct = Math.round((x.p.forgot / x.p.reviews) * 100);
+        return '<li><span class="rank-no">' + medal + '</span><div class="rank-main"><div><strong lang="' + x.deck.lang + '">' + esc(x.card.word) + "</strong>" +
+          (x.card.reading ? ' <span class="muted small">' + esc(x.card.reading) + "</span>" : "") + ' <span class="muted small">· ' + esc(catLabel(catOf(x.card, x.deck.lang))) + "</span></div>" +
+          '<div class="bar"><div style="width:' + pct + '%"></div></div><div class="muted small">' + esc(t("rank.forgot", { f: x.p.forgot, n: x.p.reviews })) + "</div></div></li>";
+      }).join("") + "</ol>";
+    }
+    app.innerHTML = html;
+  }
+
+  // ---------- Settings ----------
+  function seg(name, options, current) {
+    return '<div class="seg" data-seg="' + name + '">' + options.map((o) =>
+      '<button type="button" data-val="' + esc(o[0]) + '" class="' + (String(current) === String(o[0]) ? "on" : "") + '">' + esc(o[1]) + "</button>"
+    ).join("") + "</div>";
+  }
+
+  function renderSettings() {
+    session = null;
+    app.innerHTML = "<h1>" + esc(t("settings.title")) + '</h1><div class="panel">' +
+      '<div class="setting"><div class="title">' + esc(t("settings.mode")) + "</div>" + seg("mode", [["ja", "日本語"], ["en", "English"]], settings.mode) + "</div>" +
+      '<div class="setting"><div class="title">' + esc(t("settings.newPerDay")) + '</div><input type="number" id="s-new" min="0" max="500" style="max-width:120px" value="' + settings.newPerDay + '"></div>' +
+      '<div class="setting"><div class="title">' + esc(t("settings.readingOnFront")) + "</div>" + seg("readingOnFront", [["true", t("settings.on")], ["false", t("settings.off")]], settings.readingOnFront) + "</div>" +
+      '<div class="setting"><div class="title">' + esc(t("settings.autoSpeak")) + "</div>" + seg("autoSpeak", [["true", t("settings.on")], ["false", t("settings.off")]], settings.autoSpeak) + "</div>" +
+      "</div>" +
+      "<h2>" + esc(t("sync.title")) + '</h2><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>" +
+      "<h2>" + esc(t("install.title")) + '</h2><div class="panel"><p style="margin:0">' + esc(isStandalone() ? t("install.done") : t("install.steps")) + "</p></div>" +
+      "<h2>" + esc(t("settings.backup")) + '</h2><div class="panel"><p class="help" style="margin-top:0">' + esc(t("settings.backupHelp")) + "</p>" +
+      '<div class="row"><button id="s-export" type="button">' + esc(t("settings.export")) + '</button><button id="s-import" type="button">' + esc(t("settings.import")) + "</button></div>" +
+      '<div class="row" style="margin-top:16px"><button id="s-restore" type="button">' + esc(t("settings.restore")) + '</button><span class="spacer"></span><button id="s-reset" type="button" class="btn-danger">' + esc(t("settings.resetAll")) + "</button></div></div>";
+
+    app.querySelectorAll("[data-seg]").forEach((el) =>
+      el.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const name = el.dataset.seg;
+        let val = b.dataset.val;
+        if (val === "true" || val === "false") val = val === "true";
+        if (name === "mode") return setMode(val);
+        settings[name] = val;
+        saveSettings();
+        renderSettings();
+      })
+    );
+    wireSyncPanel();
+    document.getElementById("s-new").addEventListener("change", (e) => {
+      const n = Math.max(0, Math.min(500, parseInt(e.target.value, 10) || 0));
+      settings.newPerDay = n;
+      e.target.value = n;
+      saveSettings();
+      toast(t("toast.saved"));
+    });
+    document.getElementById("s-export").addEventListener("click", () => {
+      const data = { app: "bilingual-flashcards", version: 2, exportedAt: new Date().toISOString(), decks, progress, settings, stats };
+      download("flashcards-backup-" + todayStr() + ".json", JSON.stringify(data, null, 2), "application/json");
+    });
+    document.getElementById("s-import").addEventListener("click", () =>
+      pickFile(".json,application/json", async (text) => {
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          return toast(t("toast.bad"));
+        }
+        if (!data || !Array.isArray(data.decks)) return toast(t("toast.bad"));
+        if (!(await ask(t("settings.confirmImport")))) return;
+        decks = data.decks;
+        progress = data.progress || {};
+        if (data.settings) settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+        if (data.stats) stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, data.stats);
+        ensureMyWords();
+        saveDecks();
+        saveProgress();
+        saveSettings();
+        save(KEY.stats, stats);
+        applyChrome();
+        toast(t("toast.saved"));
+        location.hash = "#/";
+      })
+    );
+    document.getElementById("s-restore").addEventListener("click", () => {
+      templateDecks().forEach((td) => {
+        const existing = findDeck(td.id);
+        td.cards.forEach((c) => (c.u = Date.now()));
+        if (!existing) decks.push(td);
+        else {
+          // Put back any template words that were deleted, keep everything else.
+          td.cards.forEach((c) => {
+            if (!existing.cards.some((x) => x.id === c.id)) existing.cards.push(c);
+          });
+        }
+      });
+      saveDecks();
+      toast(t("toast.restored"));
+    });
+    document.getElementById("s-reset").addEventListener("click", async () => {
+      if (!(await ask(t("settings.confirmResetAll")))) return;
+      decks = templateDecks();
+      ensureMyWords();
+      progress = {};
+      stats = { streak: 0, best: 0, last: null, days: [] };
+      localStorage.removeItem(KEY.daily);
+      LANGS.forEach(dropSession);
+      tomb = {};
+      saveTomb();
+      syncState = { code: null, last: 0 }; // erasing only this device: unlink it so the old data doesn't sync back
+      save(KEY.sync, syncState);
+      save(KEY.stats, stats);
+      saveDecks();
+      saveProgress();
+      renderStreakBadge();
+      location.hash = "#/";
+    });
+  }
+
+  // ---------- Sync between devices (see js/sync.js) ----------
+  let syncState = load(KEY.sync, { code: null, last: 0 });
+  let syncBusy = false;
+  let syncAgain = false;
+  let syncTimer = null;
+  let syncApplying = false;
+  let syncStatus = ""; // "", "syncing", "error"
+  syncReady = true;
+  const canSync = () => !!(window.Sync && window.Sync.configured() && syncState.code && window.fetch);
+  function isStandalone() {
+    return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  }
+  function scheduleSync() {
+    if (syncApplying || !canSync()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 3000);
+  }
+  function setSyncStatus(st) {
+    syncStatus = st;
+    const el = document.getElementById("sync-status");
+    if (el) el.textContent = syncStatusText();
+  }
+  function syncStatusText() {
+    if (syncStatus === "syncing") return t("sync.syncing");
+    if (syncStatus === "error") return t("sync.error");
+    if (!syncState.last) return t("sync.never");
+    const when = new Date(syncState.last).toLocaleString(settings.mode === "ja" ? "ja-JP" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    return t("sync.last", { t: when });
+  }
+  function syncNow() {
+    clearTimeout(syncTimer);
+    if (!canSync()) return Promise.resolve(false);
+    if (syncBusy) {
+      syncAgain = true;
+      return Promise.resolve(false);
+    }
+    syncBusy = true;
+    setSyncStatus("syncing");
+    const code = syncState.code;
+    const local = { decks, progress, stats, tomb };
+    const localJson = JSON.stringify(local);
+    return window.Sync.pull(code)
+      .then((remote) => {
+        const merged = remote ? window.Sync.merge(local, remote) : local;
+        const mergedJson = JSON.stringify(merged);
+        if (mergedJson !== localJson) applySynced(merged);
+        if (!remote || mergedJson !== JSON.stringify(remote)) return window.Sync.push(code, merged);
+      })
+      .then(() => {
+        syncState.last = Date.now();
+        save(KEY.sync, syncState);
+        setSyncStatus("");
+        return true;
+      })
+      .catch(() => {
+        setSyncStatus("error");
+        return false;
+      })
+      .finally(() => {
+        syncBusy = false;
+        if (syncAgain) {
+          syncAgain = false;
+          scheduleSync();
+        }
+      });
+  }
+  function applySynced(m) {
+    syncApplying = true;
+    decks = m.decks;
+    ensureMyWords();
+    progress = m.progress;
+    stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, m.stats);
+    tomb = m.tomb || {};
+    saveDecks();
+    saveProgress();
+    save(KEY.stats, stats);
+    saveTomb();
+    syncApplying = false;
+    renderStreakBadge();
+    // Refresh the screen unless you're in the middle of studying or typing.
+    const typing = document.activeElement && /input|textarea|select/i.test(document.activeElement.tagName);
+    if (!typing && !/^#\/(study|practice|add|deck)\//.test(location.hash + "/")) render();
+  }
+
+  function syncPanelHtml() {
+    if (!window.Sync || !window.Sync.configured()) return '<p class="help" style="margin:0">' + esc(t("sync.notReady")) + "</p>";
+    if (!syncState.code) {
+      return '<p style="margin-top:0">' + esc(t("sync.intro")) + "</p>" +
+        '<button type="button" class="btn-primary" id="sync-create">' + esc(t("sync.create")) + "</button>" +
+        '<label for="sync-code">' + esc(t("sync.enterLabel")) + '</label><div class="row"><input type="text" id="sync-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="max-width:240px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em">' +
+        '<button type="button" id="sync-link">' + esc(t("sync.link")) + "</button></div>";
+    }
+    return '<div class="muted small">' + esc(t("sync.yourCode")) + '</div><div class="row"><span class="sync-code">' + esc(syncState.code) + '</span><button type="button" id="sync-copy">' + esc(t("sync.copy")) + "</button></div>" +
+      '<p class="help">' + esc(t("sync.codeHelp")) + "</p>" +
+      '<div class="row"><button type="button" class="btn-primary" id="sync-now">' + esc(t("sync.now")) + '</button><span class="muted small" id="sync-status">' + esc(syncStatusText()) + "</span></div>" +
+      '<div class="row" style="margin-top:14px"><button type="button" class="btn-danger" id="sync-stop">' + esc(t("sync.stop")) + "</button></div>";
+  }
+  function wireSyncPanel() {
+    const $ = (id) => document.getElementById(id);
+    const refresh = () => {
+      const panel = $("sync-panel");
+      if (panel) {
+        panel.innerHTML = syncPanelHtml();
+        wireSyncPanel();
+      }
+    };
+    const start = (code) => {
+      syncState = { code, last: 0 };
+      save(KEY.sync, syncState);
+      refresh();
+      toast(t("sync.linked"));
+      syncNow().then((ok) => {
+        if (ok) toast(t("sync.done"));
+        refresh();
+      });
+    };
+    if ($("sync-create")) $("sync-create").addEventListener("click", () => start(window.Sync.newCode()));
+    if ($("sync-link")) {
+      const go = () => {
+        const code = window.Sync.normalizeCode($("sync-code").value);
+        if (!code) return toast(t("sync.bad"));
+        start(code);
+      };
+      $("sync-link").addEventListener("click", go);
+      $("sync-code").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) go();
+      });
+    }
+    if ($("sync-copy")) $("sync-copy").addEventListener("click", () => {
+      try {
+        navigator.clipboard.writeText(syncState.code).then(() => toast(t("sync.copied")), () => {});
+      } catch (e) {}
+    });
+    if ($("sync-now")) $("sync-now").addEventListener("click", () => syncNow().then((ok) => ok && toast(t("sync.done"))));
+    if ($("sync-stop")) $("sync-stop").addEventListener("click", async () => {
+      if (!(await ask(t("sync.confirmStop")))) return;
+      syncState = { code: null, last: 0 };
+      save(KEY.sync, syncState);
+      refresh();
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (canSync()) syncNow();
+  });
+  window.addEventListener("online", () => canSync() && syncNow());
+
+  // ---------- Pronunciation guide ----------
+  const IPA = window.IPA_GUIDE || [];
+  const IPA_TOKENS = (() => {
+    const list = [];
+    IPA.forEach((g, i) => [g.sym].concat(g.alt || []).forEach((sym) => list.push({ sym, i })));
+    return list.sort((a, b) => b.sym.length - a.sym.length);
+  })();
+  // Split "/ˈɛləkwənt/" into the guide entries it uses.
+  function ipaTokens(text) {
+    const out = [];
+    let i = 0;
+    text = String(text || "").replace(/\([^)]*\)/g, " "); // drop labels like "(verb)"
+    while (i < text.length) {
+      const ch = text[i];
+      if ("/[]() ,·".includes(ch)) {
+        i++;
+        continue;
+      }
+      const hit = IPA_TOKENS.find((tk) => text.startsWith(tk.sym, i));
+      if (hit) {
+        out.push({ text: hit.sym, i: hit.i });
+        i += hit.sym.length;
+      } else {
+        out.push({ text: ch, i: -1 });
+        i++;
+      }
+    }
+    return out;
+  }
+  const exHtml = (ex) => esc(ex).replace(/&lt;(.*?)&gt;/g, "<mark>$1</mark>");
+  const exPlain = (ex) => ex.replace(/[<>]/g, "").replace(/\(.*?\)/g, "").replace(/\./g, "").trim();
+
+  function renderIpa(word) {
+    session = null;
+    let card = null;
+    if (word) decks.some((d) => d.lang === "en" && (card = d.cards.find((c) => c.word === word)));
+    let html = '<div class="row"><button type="button" id="ipa-back">' + esc(t("ipa.back")) + "</button></div>" +
+      '<div class="add-head">' + mascot("think", 64) + "<div><h1>" + esc(t("ipa.title")) + '</h1><p class="muted">' + esc(t("ipa.intro")) + "</p></div></div>";
+    if (card && card.pron) {
+      const toks = ipaTokens(card.pron).filter((tk) => tk.i >= 0 && IPA[tk.i].kind !== "mark" || tk.text === "ˈ" || tk.text === "ˌ");
+      html += '<div class="panel ipa-word"><div class="ipa-word-top"><div><div class="word small-word" lang="en">' + esc(card.word) + '</div><div class="pron big-pron">' + esc(card.pron) + "</div></div>" +
+        '<button class="speak" type="button" data-say="' + esc(card.word) + '">🔊</button><button class="speak" type="button" data-say="' + esc(card.word) + '" data-slow="1">🐢</button></div>' +
+        "<h2>" + esc(t("ipa.inWord", { w: card.word })) + '</h2><div class="ipa-chips">' +
+        toks.map((tk) => '<button type="button" class="ipa-chip" data-jump="' + tk.i + '">' + esc(tk.text) + "</button>").join("") +
+        '</div><p class="help">' + esc(t("ipa.tapHint")) + "</p></div>";
+    }
+    ["vowel", "diphthong", "consonant", "mark"].forEach((kind) => {
+      html += "<h2>" + esc(t("ipa." + kind)) + '</h2><div class="ipa-list">' + IPA.map((g, i) => (g.kind !== kind ? "" :
+        '<div class="ipa-item" id="ipa-' + i + '"><div class="ipa-sym">' + esc(g.sym) + "</div>" +
+        '<div class="ipa-body"><div class="ipa-ex">' + g.ex.map((ex) => '<button type="button" class="ipa-exbtn" data-say="' + esc(exPlain(ex)) + '">🔊 <span>' + exHtml(ex) + "</span></button>").join("") + "</div>" +
+        '<div class="ipa-tip" lang="en">' + esc(g.en) + '</div><div class="ipa-tip ja" lang="ja">' + esc(g.ja) + "</div>" +
+        (g.alt && g.alt.length ? '<div class="help">= ' + g.alt.map(esc).join("  ") + "</div>" : "") + "</div></div>"
+      )).join("") + "</div>";
+    });
+    html += '<p class="help">' + esc(t("ipa.note")) + "</p>";
+    app.innerHTML = html;
+    document.getElementById("ipa-back").addEventListener("click", () => {
+      if (history.length > 1) history.back();
+      else location.hash = "#/";
+    });
+    app.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => speak(b.dataset.say, "en", b.dataset.slow ? 0.6 : 0.9)));
+    app.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
+      const el = document.getElementById("ipa-" + b.dataset.jump);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("flash");
+      void el.offsetWidth;
+      el.classList.add("flash");
+    }));
+  }
+
+  function renderNotFound() {
+    app.innerHTML = '<div class="done panel">' + mascot("oops", 80) + '<p class="muted">' + esc(t("notFound")) + '</p><a class="btn" href="#/">' + esc(t("study.back")) + "</a></div>";
+  }
+
+  // ---------- Router ----------
+  function render() {
+    const h = location.hash || "#/";
+    let m;
+    if (h === "#/resume") {
+      // Jump back into this mode's saved session (with the category it was started with).
+      const st = savedFor(settings.mode);
+      if (!st) return location.replace("#/");
+      const parts = st.id.split(":");
+      if (parts[0] === "all" && parts[2]) {
+        settings.cat = parts[2];
+        saveSettings();
+      }
+      return location.replace(st.route || "#/");
+    }
+    if ((m = h.match(/^#\/study\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "due");
+    else if ((m = h.match(/^#\/practice\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "practice");
+    else if ((m = h.match(/^#\/deck\/(.+)$/))) renderDeck(decodeURIComponent(m[1]));
+    else if (h === "#/add") renderAdd();
+    else if (h === "#/ipa") renderIpa("");
+    else if ((m = h.match(/^#\/ipa\/(.+)$/))) renderIpa(decodeURIComponent(m[1]));
+    else if (h === "#/ranking") renderRanking();
+    else if (h === "#/settings") renderSettings();
+    else renderHome();
+    document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
+  }
+  window.addEventListener("hashchange", () => {
+    session = null;
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  applyChrome();
+  render();
+  if (canSync()) syncNow();
+
+  // Offline support + "Add to Home Screen" (only works when served over http/https).
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    try {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    } catch (e) {}
+  }
+})();

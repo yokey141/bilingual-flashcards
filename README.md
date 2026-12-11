@@ -1,0 +1,91 @@
+# Kotoba Flash ・ ことばフラッシュ
+
+Flashcards for Japanese–English bilinguals who want to **keep both languages sharp, and grow them**.
+
+## How it works
+
+- **Two modes, switched at the top:** 日本語 mode and English mode. Japanese words are explained in Japanese and English words in English, so each language is practised on its own. The menus change language with the mode.
+- **Remembered or Forgot:** look at the word, tap to see its meaning, then press 😎 *Remembered* or 😵 *Forgot*. Words you remember come back later and later (tomorrow, in 3 days, then about 2.5× longer each time). Words you forget come back in a few cards and start over.
+- **Toughest words ranking 🏆:** shows the words you forget most, from hardest to easiest, with a button to drill the top 20.
+- **Add words as you meet them ＋:** one tap from anywhere. They go into *My words* (マイ単語) unless you pick another deck.
+- **Categories, sorted automatically:** 💼 Business, 💗 Feelings & people, 🧠 Thinking & logic, 🎭 Idioms, 🏠 Everyday. New words are put into a category automatically from their meaning (you can change it). Tap a category on the home screen to focus on it.
+- **Daily streak 🔥:** study at least one word a day to keep your streak going. The home screen shows your last 7 days and your best streak.
+- **100-word templates** for each language to try the app with.
+- Furigana with `漢字[かんじ]`, 🔊 audio, decks you can share as `.csv`, and backup/restore in Settings.
+- **Works offline** and installs on iPhone like an app.
+- **Sync between laptop and iPhone** with a sync code (optional, see below).
+- **No account needed:** everything is saved on your device.
+
+## Try it on your computer
+
+Download the files and double-click `index.html`. (Offline mode and sync only work once the app is published, below.)
+
+## Publish it free with GitHub Pages
+
+1. Free GitHub accounts can only publish **public** repositories. In the repository, open **Settings → General**, scroll to **Danger Zone**, choose **Change visibility → Public**.
+2. Open **Settings → Pages**. Under **Build and deployment → Source**, choose **Deploy from a branch**, pick **main** and **/ (root)**, then **Save**.
+3. After a minute the page shows your link: `https://<your-username>.github.io/bilingual-flashcards/`.
+
+## Install it on iPhone
+
+1. Open the link above in **Safari** (it must be Safari).
+2. Tap the **Share** button (the square with an arrow), scroll down, tap **Add to Home Screen**, then **Add**.
+3. Kuromame appears on your home screen. The app opens full-screen and works offline.
+
+On a laptop, Chrome and Edge show an install icon in the address bar; in Safari on a Mac use **File → Add to Dock**. You can also just bookmark the link.
+
+> Note: on iPhone, the home-screen app keeps its own storage, separate from Safari. Turn on sync inside the installed app.
+
+## Turn on sync between devices (optional)
+
+Each device saves your words and progress on its own. Sync keeps them the same on every device that uses the same **sync code**. It stores one small document per code in a free Google Firebase database.
+
+**One-time setup (about 10 minutes):**
+
+1. Go to [console.firebase.google.com](https://console.firebase.google.com), sign in with a Google account and click **Create a project** (any name, e.g. `kotoba-flash`; you can turn Google Analytics off).
+2. In the left menu open **Build → Firestore Database → Create database**. Pick a location near you (e.g. `asia-northeast1` Tokyo or `nam5` US) and start in **production mode**.
+3. Open the **Rules** tab, replace everything with the rules below and click **Publish**:
+
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /sync/{code} {
+         allow get: if code.size() == 14;
+         allow create, update: if code.size() == 14
+           && request.resource.data.keys().hasOnly(['data', 'updated'])
+           && request.resource.data.data is string
+           && request.resource.data.data.size() < 900000;
+       }
+     }
+   }
+   ```
+
+4. Click the gear ⚙ → **Project settings**. Under **Your apps** click the web icon **</>**, give it a nickname and click **Register app**. You'll see a `firebaseConfig` block.
+5. Copy `projectId` and `apiKey` into `js/sync-config.js`. These two values are not secret; the rules above decide what can be read and written.
+
+**Linking your devices:** open **Settings → Sync between devices** on one device and tap **Create a sync code**. On the other device, type the same code and tap **Link**. From then on, they sync by themselves whenever you open the app or study.
+
+Anyone who knows your sync code can see your flashcards, so keep it to yourself. Codes can't be listed or guessed (12 random characters).
+
+## Deck file format (CSV)
+
+One word per line. Only `word` and `meaning` are required; `category` is guessed if left empty.
+
+```
+word,reading,meaning,example,notes,category
+曖昧,あいまい,はっきりしないこと。,曖昧[あいまい]な返事[へんじ]。,,thinking
+ubiquitous,adj.,Found everywhere.,Smartphones are ubiquitous.,,daily
+```
+
+## Project layout
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The page itself |
+| `css/style.css` | Colours and layout |
+| `js/app.js` | All of the app's logic |
+| `js/starter-decks.js` | The two 100-word templates, their categories and English pronunciation |
+| `js/ipa.js` | The pronunciation-symbol guide |
+| `js/sync.js`, `js/sync-config.js` | Sync between devices |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and the home-screen app (bump `VERSION` in `sw.js` after changing files) |
