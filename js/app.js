@@ -2511,7 +2511,15 @@
   // Offline support + "Add to Home Screen" (only works when served over http/https).
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     try {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js").then((reg) => reg.update()).catch(() => {});
+      // When a new version takes over, reload once so you see it straight away.
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
     } catch (e) {}
   }
 })();
