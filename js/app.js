@@ -1,4 +1,4 @@
-/* Bilingual Flashcards — keep your Japanese and English sharp.
+/* mamemorise (Kuromame + memorise) — keep your Japanese and English sharp.
  * Two modes: 日本語 mode (Japanese words explained in Japanese) and
  * English mode (English words explained in English).
  * Everything is stored in the browser (localStorage). No server needed.
@@ -119,8 +119,8 @@
       description: d.description || "",
       cards: d.cards.map((c, i) => {
         const card = { id: d.id + "-" + i, word: c[0], reading: c[1] || "", meaning: c[2] || "", example: c[3] || "", notes: c[4] || "" };
-        card.cat = overrides[c[0]] || "daily";
-        if (d.lang === "en") card.pron = (window.STARTER_PRONUNCIATION || {})[c[0]] || "";
+        card.cat = overrides[c[0]] || d.cat || "daily";
+        if (d.lang === "en") card.pron = c[5] || (window.STARTER_PRONUNCIATION || {})[c[0]] || "";
         return card;
       }),
     }));
@@ -154,6 +154,15 @@
         changed = true;
       }
     }));
+    // New starter decks added in an update: give them to existing users too
+    // (unless they deleted that deck on purpose).
+    templateDecks().forEach((td) => {
+      if (!decks.some((d) => d.id === td.id) && !tomb[td.id]) {
+        td.cards.forEach((c) => (c.u = Date.now()));
+        decks.push(td);
+        changed = true;
+      }
+    });
     if (changed) save(KEY.decks, decks);
   }
 
@@ -192,39 +201,123 @@
     save(KEY.daily, dd);
   }
 
-  // ---------- Streak ----------
-  // A day counts once you review at least one word.
+  // ---------- Streak: "walks with Kuromame" ----------
+  // A day counts once you review at least one word. Every 7 days studied in a
+  // row earns a treat (🦴, max 2). If you miss a day, Kuromame eats a treat and
+  // the streak survives. Treats are worked out from the day list, so sync stays simple.
+  const MILESTONES = [1, 3, 7, 14, 30, 50, 100, 200, 365];
+  const MAX_TREATS = 2;
+  function parseDay(s) {
+    const [y, m, d] = String(s).split("-").map(Number);
+    return new Date(y, m - 1, d).getTime();
+  }
+  function dayGap(a, b) {
+    return Math.round((parseDay(b) - parseDay(a)) / DAY);
+  }
+  // The current run of consecutive days ending at the last study day.
+  function runInfo() {
+    const days = Array.from(new Set(stats.days || [])).sort((x, y) => parseDay(x) - parseDay(y));
+    const saved = stats.saved || [];
+    let studied = 0;
+    let used = 0;
+    for (let i = days.length - 1; i >= 0; i--) {
+      if (i < days.length - 1 && dayGap(days[i], days[i + 1]) !== 1) break;
+      if (saved.indexOf(days[i]) >= 0) used++;
+      else studied++;
+    }
+    return { studied, used, treats: Math.max(0, Math.min(MAX_TREATS, Math.floor(studied / 7) - used)) };
+  }
+  let treatNews = 0; // how many treats were just used (shown on the start screen)
+  function settleStreak() {
+    if (!stats.last || !stats.streak) return;
+    const missed = dayGap(stats.last, todayStr()) - 1;
+    if (missed < 1) return;
+    const info = runInfo();
+    if (missed > info.treats) return; // the walk is over; currentStreak() shows 0
+    stats.saved = (stats.saved || []).slice();
+    for (let i = missed; i >= 1; i--) {
+      const ds = daysAgoStr(i);
+      stats.days = (stats.days || []).concat(ds);
+      stats.saved.push(ds);
+    }
+    stats.saved = stats.saved.slice(-60);
+    stats.streak += missed;
+    stats.best = Math.max(stats.best || 0, stats.streak);
+    stats.last = daysAgoStr(1);
+    treatNews = missed;
+    save(KEY.stats, stats);
+  }
   function currentStreak() {
     return stats.last === todayStr() || stats.last === daysAgoStr(1) ? stats.streak : 0;
   }
+  function rankFor(n) {
+    let r = -1;
+    MILESTONES.forEach((m, i) => {
+      if (n >= m) r = i;
+    });
+    return r;
+  }
+  const rankName = (i) => (i < 0 ? "" : t("rank." + MILESTONES[i]));
   function recordStudyDay() {
     const today = todayStr();
     if (stats.last === today) return false;
+    settleStreak();
+    const before = currentStreak();
     stats.streak = stats.last === daysAgoStr(1) ? stats.streak + 1 : 1;
     stats.best = Math.max(stats.best || 0, stats.streak);
     stats.last = today;
-    stats.days = (stats.days || []).concat(today).slice(-60);
+    stats.days = (stats.days || []).concat(today).slice(-120);
     save(KEY.stats, stats);
     renderStreakBadge();
-    return true;
+    const r = rankFor(stats.streak);
+    return { rankUp: r > rankFor(before) ? r : -1, treat: stats.streak % 7 === 0 && runInfo().treats > 0 };
   }
   function renderStreakBadge() {
     const el = document.getElementById("streak");
     const n = currentStreak();
-    el.textContent = "🔥 " + n;
+    el.innerHTML = '<span class="paw">🐾</span>' + n;
     el.title = t("streak.title", { n });
     el.classList.toggle("cold", stats.last !== todayStr());
   }
-  function weekDots() {
+  // The streak card: big count, rank, progress to the next rank, treats, 4-week paw calendar.
+  function walkCard(compact) {
+    const n = currentStreak();
+    const done = stats.last === todayStr();
+    const r = rankFor(n);
+    const next = MILESTONES[r + 1];
+    const prev = r >= 0 ? MILESTONES[r] : 0;
+    const pct = next ? Math.round(((n - prev) / (next - prev)) * 100) : 100;
+    const info = runInfo();
     const labels = t("streak.week");
-    let html = '<div class="week">';
+    const saved = stats.saved || [];
+    let cal = '<div class="paws">';
+    for (let i = 27; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const ds = dateStr(d);
+      const on = (stats.days || []).indexOf(ds) >= 0;
+      const sv = on && saved.indexOf(ds) >= 0;
+      cal += '<div class="paw-cell' + (on ? (sv ? " saved" : " on") : "") + (i === 0 ? " today" : "") + '" title="' + esc(ds) + '">' +
+        (sv ? "🦴" : on ? "🐾" : i === 0 ? "?" : "") + "</div>";
+    }
+    cal += "</div>";
+    let head = "";
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const on = (stats.days || []).indexOf(dateStr(d)) >= 0;
-      html += '<div class="day' + (on ? " on" : "") + (i === 0 ? " today" : "") + '"><span>' + (on ? "🔥" : "") + "</span><small>" + esc(labels[d.getDay()]) + "</small></div>";
+      head += "<small>" + esc(labels[d.getDay()]) + "</small>";
     }
-    return html + "</div>";
+    return '<div class="walk' + (compact ? " compact" : "") + (done ? " walked" : "") + '">' +
+      '<div class="walk-top">' + mascot(done ? "happy" : n ? "think" : "calm", compact ? 54 : 64) +
+      '<div class="walk-main"><div class="walk-num"><b>' + n + "</b><span>" + esc(t("streak.unit", { n })) + "</span></div>" +
+      (r >= 0 ? '<div class="rank-badge">' + esc(rankName(r)) + "</div>" : "") +
+      '<div class="walk-say">' + esc(done ? t("streak.doneToday") : n ? t("streak.waiting") : t("streak.zero")) + "</div></div></div>" +
+      (next ? '<div class="walk-next"><div class="bar"><div style="width:' + pct + '%"></div><span class="bone">🦴</span></div>' +
+        '<div class="muted small">' + esc(t("streak.next", { d: next - n, rank: rankName(r + 1) })) + "</div></div>" : "") +
+      '<div class="walk-foot"><span class="treats" title="' + esc(t("streak.treatHelp")) + '">' + esc(t("streak.treats")) + " " +
+      (info.treats && n ? "🦴".repeat(info.treats) : '<span class="muted">—</span>') + '</span><span class="muted small">' + esc(t("streak.best", { n: stats.best || 0 })) + "</span></div>" +
+      (compact ? "" : '<div class="paw-head">' + head + "</div>" + cal + '<div class="muted small walk-help">' + esc(t("streak.treatHelp")) + "</div>") +
+      "</div>";
   }
 
   // ---------- Text helpers ----------
@@ -281,7 +374,32 @@
       "streak.zero": "Study today to start a streak!",
       "streak.best": "Best: {n} days",
       "streak.week": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
-      "streak.up": "🔥 Streak: {n} days!",
+      "streak.up": "🐾 Walk streak: {n} days!",
+      "streak.unit": "day streak with Kuromame",
+      "streak.doneToday": "Today's walk: done! See you tomorrow.",
+      "streak.waiting": "Kuromame is waiting at the door for today's walk…",
+      "streak.next": "{d} more day(s) to “{rank}”",
+      "streak.treats": "Treats:",
+      "streak.treatHelp": "Every 7 days in a row earns a 🦴 treat (max 2). Miss a day and Kuromame eats one to save your streak.",
+      "streak.rankUp": "🎉 New rank: {rank}!",
+      "streak.treatEarned": "🦴 7 more days! Kuromame earned a treat.",
+      "streak.saved": "You missed {n} day(s), but Kuromame ate {n} treat(s) 🦴 and your streak is safe!",
+      "rank.1": "First walk",
+      "rank.3": "Puppy steps",
+      "rank.7": "Good boy!",
+      "rank.14": "Bone collector",
+      "rank.30": "Best buddy",
+      "rank.50": "Shiba scholar",
+      "rank.100": "Word wizard",
+      "rank.200": "Living legend",
+      "rank.365": "Kuromame's hero",
+      "start.tagline": "Keep your English and Japanese sharp, one walk at a time.",
+      "start.wordForYou": "Word for you",
+      "start.listen": "Listen",
+      "start.another": "Another word",
+      "start.go": "Start learning with Kuromame",
+      "start.browse": "Just look around",
+      "start.keepItUp": "Keep the walk going today!",
       "study.showAnswer": "Show meaning",
       "study.tap": "Do you know it? Tap to check.",
       "study.forgot": "Forgot",
@@ -340,7 +458,7 @@
       "rank.practice": "Practice the top {n}",
       "settings.title": "Settings",
       "settings.mode": "Mode",
-      "settings.newPerDay": "New words per day (per deck)",
+      "settings.newPerDay": "New words per day (all decks together)",
       "settings.readingOnFront": "Japanese mode: show the reading before flipping",
       "settings.autoSpeak": "Read words aloud automatically",
       "settings.on": "On",
@@ -435,7 +553,32 @@
       "streak.zero": "今日学習して連続記録をスタート！",
       "streak.best": "最高記録：{n}日",
       "streak.week": ["日", "月", "火", "水", "木", "金", "土"],
-      "streak.up": "🔥 {n}日連続！",
+      "streak.up": "🐾 {n}日連続でお散歩！",
+      "streak.unit": "日連続 クロマメとお散歩",
+      "streak.doneToday": "今日のお散歩、完了！また明日ね。",
+      "streak.waiting": "クロマメが玄関で今日のお散歩を待ってるよ…",
+      "streak.next": "あと{d}日で「{rank}」",
+      "streak.treats": "おやつ：",
+      "streak.treatHelp": "7日続けるごとに🦴おやつがもらえます（最大2個）。1日休んでも、クロマメがおやつを食べて記録を守ってくれます。",
+      "streak.rankUp": "🎉 ランクアップ：{rank}！",
+      "streak.treatEarned": "🦴 7日達成！クロマメがおやつをゲット。",
+      "streak.saved": "{n}日休んじゃったけど、クロマメがおやつを{n}個食べて記録を守ったよ🦴",
+      "rank.1": "はじめてのお散歩",
+      "rank.3": "子犬の足あと",
+      "rank.7": "いい子だね！",
+      "rank.14": "ほねコレクター",
+      "rank.30": "最高の相棒",
+      "rank.50": "柴犬博士",
+      "rank.100": "言葉の魔法使い",
+      "rank.200": "生ける伝説",
+      "rank.365": "クロマメのヒーロー",
+      "start.tagline": "日本語も英語も、毎日のお散歩みたいにコツコツと。",
+      "start.wordForYou": "あなたへの今日のことば",
+      "start.listen": "聞く",
+      "start.another": "別のことば",
+      "start.go": "クロマメと学習をはじめる",
+      "start.browse": "ホームを見る",
+      "start.keepItUp": "今日もお散歩を続けよう！",
       "study.showAnswer": "意味を見る",
       "study.tap": "わかるかな？タップして確認。",
       "study.forgot": "忘れた",
@@ -494,7 +637,7 @@
       "rank.practice": "上位 {n} 語を練習する",
       "settings.title": "設定",
       "settings.mode": "モード",
-      "settings.newPerDay": "1日の新しい言葉の数（デッキごと）",
+      "settings.newPerDay": "1日の新しい言葉の数（全デッキ合計）",
       "settings.readingOnFront": "日本語モード：めくる前に読み方を表示",
       "settings.autoSpeak": "自動で読み上げる",
       "settings.on": "オン",
@@ -857,8 +1000,14 @@
     return t("study.next", { t: txt });
   }
 
+  // The daily new-word limit is shared by all decks of one language.
   function newLeft(deck) {
-    return Math.max(0, settings.newPerDay - (daily().newSeen[deck.id] || 0));
+    const seen = daily().newSeen;
+    let used = 0;
+    decks.forEach((d) => {
+      if (d.lang === deck.lang) used += seen[d.id] || 0;
+    });
+    return Math.max(0, settings.newPerDay - used);
   }
   function deckCounts(deck, filtered) {
     const now = Date.now();
@@ -953,22 +1102,31 @@
     } else {
       const due = [];
       const fresh = [];
+      const unseen = []; // new words per deck, in deck order
       list.forEach((d) => {
-        const n = newLeft(d);
-        let taken = 0;
+        const mine = [];
         d.cards.forEach((c) => {
           if (all && !inFilter(c, d.lang)) return;
           const key = pkey(d.id, c.id);
           const p = progress[key];
           const item = { deck: d, card: c, key };
-          if (!p) {
-            if (taken < n) {
-              fresh.push(item);
-              taken++;
-            }
-          } else if (p.due <= now) due.push(item);
+          if (!p) mine.push(item);
+          else if (p.due <= now) due.push(item);
         });
+        unseen.push(mine);
       });
+      // Take new words from each deck in turn, so every deck gets a look-in.
+      const n = list.length ? newLeft(list[0]) : 0;
+      for (let i = 0; fresh.length < n; i++) {
+        let any = false;
+        unseen.forEach((mine) => {
+          if (i < mine.length && fresh.length < n) {
+            fresh.push(mine[i]);
+            any = true;
+          }
+        });
+        if (!any) break;
+      }
       due.sort((a, b) => progress[a.key].due - progress[b.key].due);
       // Mix new words in among the reviews
       queue = due.slice();
@@ -1011,7 +1169,7 @@
       } else {
         app.innerHTML = bar +
           '<div class="done panel">' + mascot("happy", 96) + "<h2>" + esc(t("study.doneTitle")) + '</h2><p class="muted">' + esc(t("study.doneText", { r: s.remembered, n: s.total })) + "</p>" +
-          '<div class="streak-card">' + '<div class="streak-big">' + esc(t("streak.days", { n: currentStreak() })) + "</div>" + weekDots() + "</div>" +
+          '<div class="streak-card">' + walkCard(true) + "</div>" +
           '<div class="row center"><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + '</a><a class="btn btn-primary" href="#/">' + esc(t("study.back")) + "</a></div></div>";
       }
       dropSession(settings.mode);
@@ -1123,7 +1281,10 @@
         s.queue.splice(Math.min(3, s.queue.length), 0, item);
       }
       s.reaction = streakUp
-        ? { mood: "happy", text: t("streak.up", { n: currentStreak() }) }
+        ? {
+            mood: "happy",
+            text: streakUp.rankUp >= 0 ? t("streak.rankUp", { rank: rankName(streakUp.rankUp) }) : streakUp.treat ? t("streak.treatEarned") : t("streak.up", { n: currentStreak() }),
+          }
         : remembered
         ? { mood: "happy", text: pick(t("study.cheerGood")) }
         : { mood: "oops", text: pick(t("study.cheerBad")) };
@@ -1152,9 +1313,11 @@
     let dueTotal = 0;
     let wordsInCat = 0;
     const catCounts = { all: 0 };
+    let freshTotal = 0;
     ds.forEach((d) => {
       const c = deckCounts(d, true);
-      dueTotal += c.due + c.fresh;
+      dueTotal += c.due;
+      freshTotal += c.fresh;
       wordsInCat += c.total;
       d.cards.forEach((card) => {
         const k = catOf(card, d.lang);
@@ -1162,15 +1325,13 @@
         catCounts.all++;
       });
     });
+    if (ds.length) dueTotal += Math.min(freshTotal, newLeft(ds[0])); // the new-word limit is shared
     saveDecks(); // keeps any categories guessed just now
-    const streak = currentStreak();
     const resume = savedFor(settings.mode);
 
     let html = '<section class="hero panel"><div class="hero-top">' + mascot(dueTotal ? "calm" : "happy", 84) +
       '<div class="hero-text"><div class="muted">' + esc(t("home.hello")) + "</div>" +
       '<div class="hero-count">' + esc(dueTotal ? t("home.todayCount", { n: dueTotal }) : t("home.nothing")) + "</div></div></div>" +
-      '<div class="streak-row"><div><div class="streak-big">' + esc(streak ? "🔥 " + t("streak.days", { n: streak }) : t("streak.zero")) + "</div>" +
-      (stats.best ? '<div class="muted small">' + esc(t("streak.best", { n: stats.best })) + "</div>" : "") + "</div>" + weekDots() + "</div>" +
       '<div class="cats-label muted small">' + esc(t("home.focus")) + '</div><div class="cats">' +
       ["all"].concat(CATEGORIES).filter((k) => k === "all" || catCounts[k]).map((k) =>
         '<button type="button" class="cat-chip' + (settings.cat === k ? " on" : "") + '" data-cat="' + k + '">' + esc(k === "all" ? t("cat.all") : catLabel(k)) + ' <small>' + (catCounts[k] || 0) + "</small></button>"
@@ -1180,6 +1341,7 @@
       (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
+    html += '<section class="walk-wrap">' + walkCard(false) + "</section>";
     html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a>" +
       (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + esc(t("ipa.open")) + "</a>" : "") + "</div>";
     html += "<h2>" + esc(t("home.decks")) + '</h2><div class="deck-list">' + ds.map((d) => {
@@ -1760,6 +1922,113 @@
     app.innerHTML = '<div class="done panel">' + mascot("oops", 80) + '<p class="muted">' + esc(t("notFound")) + '</p><a class="btn" href="#/">' + esc(t("study.back")) + "</a></div>";
   }
 
+  // ---------- Start screen + "Word for you" ----------
+  // Shown every time the app opens: Kuromame, a word picked for you with an
+  // example sentence starring Kuromame, and a big button to start studying.
+  function pickWordForYou(avoid) {
+    const sents = (window.KURO_SENTENCES || {})[settings.mode] || {};
+    const pool = [];
+    modeDecks().forEach((d) => d.cards.forEach((c) => {
+      if (sents[c.word] && c.word !== avoid) {
+        const p = progress[pkey(d.id, c.id)];
+        // Words you keep forgetting come up most, then words you haven't met yet.
+        const w = !p ? 3 : p.forgot ? 3 + Math.min(p.forgot, 4) : 1;
+        pool.push({ deck: d, card: c, w, sentence: sents[c.word] });
+      }
+    }));
+    let total = pool.reduce((a, x) => a + x.w, 0);
+    let roll = Math.random() * total;
+    for (const x of pool) {
+      roll -= x.w;
+      if (roll < 0) return x;
+    }
+    return pool[0] || null;
+  }
+  function markWord(sentence, word) {
+    const html = esc(sentence);
+    const w = esc(word);
+    const i = html.toLowerCase().indexOf(w.toLowerCase());
+    if (i < 0) return html;
+    return html.slice(0, i) + "<mark>" + html.slice(i, i + w.length) + "</mark>" + html.slice(i + w.length);
+  }
+  function startTarget() {
+    if (savedFor(settings.mode)) return "#/resume";
+    let n = 0;
+    modeDecks().forEach((d) => {
+      const c = deckCounts(d, true);
+      n += c.due + c.fresh;
+    });
+    return n ? "#/study/all" : "#/"; // (only needs to know if there is anything at all)
+  }
+  let startEl = null;
+  let startWord = null;
+  function closeStart() {
+    if (!startEl) return;
+    startEl.remove();
+    startEl = null;
+    document.body.classList.remove("start-open");
+    document.removeEventListener("keydown", startKeys);
+  }
+  function startKeys(e) {
+    if (e.key === "Escape") closeStart();
+  }
+  function showStart(newWord) {
+    if (newWord || !startWord || startWord.deck.lang !== settings.mode) startWord = pickWordForYou(startWord && startWord.card.word);
+    if (!startEl) {
+      startEl = document.createElement("div");
+      startEl.id = "start";
+      startEl.className = "start";
+      startEl.setAttribute("role", "dialog");
+      startEl.setAttribute("aria-modal", "true");
+      document.body.appendChild(startEl);
+      document.body.classList.add("start-open");
+      document.addEventListener("keydown", startKeys);
+    }
+    const n = currentStreak();
+    const done = stats.last === todayStr();
+    const x = startWord;
+    let word = "";
+    if (x) {
+      const c = x.card;
+      const en = x.deck.lang === "en";
+      word = '<div class="wfy panel">' +
+        '<div class="wfy-label">' + esc(t("start.wordForYou")) + "</div>" +
+        '<div class="wfy-word">' + esc(c.word) + "</div>" +
+        (en ? (c.pron ? '<div class="wfy-sub pron">' + esc(c.pron) + "</div>" : "") : c.reading && c.reading !== c.word ? '<div class="wfy-sub">' + esc(c.reading) + "</div>" : "") +
+        '<div class="wfy-meaning">' + ruby(c.meaning) + "</div>" +
+        '<div class="wfy-kuro">' + mascot("happy", 40) + '<p lang="' + x.deck.lang + '">' + markWord(x.sentence, c.word) + "</p></div>" +
+        '<div class="row center wfy-actions"><button type="button" id="start-say" class="btn">🔊 ' + esc(t("start.listen")) + '</button>' +
+        '<button type="button" id="start-next" class="btn">↻ ' + esc(t("start.another")) + "</button></div></div>";
+    }
+    startEl.innerHTML = '<div class="start-inner">' +
+      '<div class="mode-switch start-mode" role="group" aria-label="Mode"><button type="button" data-m="ja"' + (settings.mode === "ja" ? ' class="on"' : "") + '>日本語</button><button type="button" data-m="en"' + (settings.mode === "en" ? ' class="on"' : "") + ">English</button></div>" +
+      '<div class="start-hero">' + mascot("happy", 120) + '<h1>mamemorise</h1><div class="muted">' + esc(t("start.tagline")) + "</div></div>" +
+      (treatNews ? '<div class="start-note">' + esc(t("streak.saved", { n: treatNews })) + "</div>" : "") +
+      '<div class="start-streak' + (done ? " done" : "") + '">🐾 <b>' + n + "</b> " + esc(t("streak.unit", { n })) + " · " + esc(done ? t("streak.doneToday") : n ? t("start.keepItUp") : t("streak.zero")) + "</div>" +
+      word +
+      '<button type="button" id="start-go" class="btn btn-primary btn-big start-go">' + esc(t("start.go")) + " →</button>" +
+      '<button type="button" id="start-close" class="linkish">' + esc(t("start.browse")) + "</button></div>";
+    startEl.querySelector("#start-go").addEventListener("click", () => {
+      const target = startTarget();
+      closeStart();
+      if (location.hash === target) render();
+      else location.hash = target;
+    });
+    startEl.querySelector("#start-close").addEventListener("click", closeStart);
+    const next = startEl.querySelector("#start-next");
+    if (next) next.addEventListener("click", () => showStart(true));
+    const say = startEl.querySelector("#start-say");
+    if (say) say.addEventListener("click", () => speak(x.card.word + (x.deck.lang === "ja" ? "。" : ". ") + x.sentence, x.deck.lang, 1));
+    startEl.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.m !== settings.mode) {
+        setMode(b.dataset.m);
+        showStart(true);
+      }
+    }));
+    const go = startEl.querySelector("#start-go");
+    if (go) go.focus();
+  }
+
   // ---------- Router ----------
   function render() {
     const h = location.hash || "#/";
@@ -1792,8 +2061,10 @@
     window.scrollTo(0, 0);
   });
 
+  settleStreak();
   applyChrome();
   render();
+  showStart();
   if (canSync()) syncNow();
 
   // Offline support + "Add to Home Screen" (only works when served over http/https).

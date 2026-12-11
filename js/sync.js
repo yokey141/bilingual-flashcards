@@ -107,7 +107,8 @@
       if (i === days.length - 1 || Math.round((toTime(days[i + 1]) - toTime(days[i])) / 86400000) === 1) streak++;
       else break;
     }
-    const stats = { streak, best: Math.max(sa.best || 0, sb.best || 0, streak), last: days[days.length - 1] || null, days: days.slice(-120) };
+    const saved = Array.from(new Set((sa.saved || []).concat(sb.saved || []))).slice(-60); // days kept alive by a treat
+    const stats = { streak, best: Math.max(sa.best || 0, sb.best || 0, streak), last: days[days.length - 1] || null, days: days.slice(-120), saved };
 
     return { decks: out, progress, stats, tomb };
   }

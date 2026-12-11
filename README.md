@@ -1,4 +1,6 @@
-# Kotoba Flash ・ ことばフラッシュ
+# mamemorise 🐾
+
+*mamemorise* = Kuro**mame** + **memorise**.
 
 Flashcards for Japanese–English bilinguals who want to **keep both languages sharp, and grow them**.
 
@@ -9,7 +11,9 @@ Flashcards for Japanese–English bilinguals who want to **keep both languages s
 - **Toughest words ranking 🏆:** shows the words you forget most, from hardest to easiest, with a button to drill the top 20.
 - **Add words as you meet them ＋:** one tap from anywhere. They go into *My words* (マイ単語) unless you pick another deck.
 - **Categories, sorted automatically:** 💼 Business, 💗 Feelings & people, 🧠 Thinking & logic, 🎭 Idioms, 🏠 Everyday. New words are put into a category automatically from their meaning (you can change it). Tap a category on the home screen to focus on it.
-- **Daily streak 🔥:** study at least one word a day to keep your streak going. The home screen shows your last 7 days and your best streak.
+- **Start screen with a "Word for you" 🐕:** every time you open the app, Kuromame greets you with a word picked for you (words you keep forgetting come up most) and an example sentence starring Kuromame. Tap **Start learning with Kuromame** to jump straight into today's cards.
+- **Walk streak with Kuromame 🐾:** study at least one word a day to keep your walk going. You earn ranks (First walk → Puppy steps → Good boy! → … → Kuromame's hero), see a 4-week paw-print calendar, and every 7 days in a row earns a 🦴 treat (max 2). Miss a day and Kuromame eats a treat to save your streak.
+- **About 1,000 starter words:** each language has a 100-word starter deck plus Business, Feelings & people, Thinking & logic, and Idioms decks (about 100 words each; English words come with IPA pronunciation). New words per day are shared across all decks of a language (20 by default).
 - **100-word templates** for each language to try the app with.
 - Furigana with `漢字[かんじ]`, 🔊 audio, decks you can share as `.csv`, and backup/restore in Settings.
 - **Works offline** and installs on iPhone like an app.
@@ -42,7 +46,7 @@ Each device saves your words and progress on its own. Sync keeps them the same o
 
 **One-time setup (about 10 minutes):**
 
-1. Go to [console.firebase.google.com](https://console.firebase.google.com), sign in with a Google account and click **Create a project** (any name, e.g. `kotoba-flash`; you can turn Google Analytics off).
+1. Go to [console.firebase.google.com](https://console.firebase.google.com), sign in with a Google account and click **Create a project** (any name, e.g. `mamemorise`; you can turn Google Analytics off).
 2. In the left menu open **Build → Firestore Database → Create database**. Pick a location near you (e.g. `asia-northeast1` Tokyo or `nam5` US) and start in **production mode**.
 3. Open the **Rules** tab, replace everything with the rules below and click **Publish**:
 
@@ -86,6 +90,8 @@ ubiquitous,adj.,Found everywhere.,Smartphones are ubiquitous.,,daily
 | `css/style.css` | Colours and layout |
 | `js/app.js` | All of the app's logic |
 | `js/starter-decks.js` | The two 100-word templates, their categories and English pronunciation |
+| `js/decks/*.js` | Extra starter decks (business, feelings, thinking, idioms) for each language; add a file here and a `<script>` tag in `index.html` to ship more |
+| `js/kuromame-words.js` | Kuromame example sentences for the "Word for you" start screen |
 | `js/ipa.js` | The pronunciation-symbol guide |
 | `js/sync.js`, `js/sync-config.js` | Sync between devices |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and the home-screen app (bump `VERSION` in `sw.js` after changing files) |
