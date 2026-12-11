@@ -17,6 +17,8 @@
   --grey-soft: #e7e7ea;
   --green: #3e8e7c;         /* Kuromame's collar: progress and success */
   --green-soft: #d9ede7;
+  --brown: #8b5e3c;         /* sub-accent: his leash grip and tan markings */
+  --brown-soft: #f1e4d6;
   --accent: #4a4a52;
   --accent-soft: #ececef;
   --good: #3e8e7c;
@@ -589,3 +591,77 @@ body.start-open { overflow: hidden; }
 @keyframes stopbob { 50% { transform: translateY(-3px); box-shadow: 0 8px 0 var(--ink), 0 0 0 9px var(--green-soft); } }
 .stop-bubble { background: var(--grey); }
 .stop-bubble small { color: #bfe3d9; }
+
+/* ---------- Side bar ---------- */
+.menu-btn { border: 0; background: transparent; color: #fff; padding: 0; min-height: 0; box-shadow: none; cursor: pointer; }
+.menu-btn:hover, .menu-btn:active { transform: none; box-shadow: none; background: rgba(255,255,255,.08); }
+.drawer { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 280px; max-width: 84vw; overflow-y: auto; background: #fff; border-right: 2.5px solid var(--ink);
+  padding: max(12px, env(safe-area-inset-top)) 12px 24px max(12px, env(safe-area-inset-left)); transform: translateX(-105%); transition: transform .25s ease; box-shadow: 6px 0 0 rgba(0,0,0,.08); }
+.drawer-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(22,22,24,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+body.drawer-open .drawer { transform: none; }
+body.drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
+.dr-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 12px; }
+.dr-head .wordmark { font-size: 1.35rem; }
+.dr-close { border: 0; background: var(--grey-soft); width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.4rem; line-height: 1; box-shadow: none; }
+.dr-title { margin: 14px 8px 4px; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.dr-section { display: flex; flex-direction: column; gap: 2px; }
+.dr-link { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 700; }
+.dr-link .ico { width: 22px; height: 22px; flex: none; color: var(--grey); }
+.dr-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-link:hover { background: var(--grey-soft); }
+.dr-link.on { background: var(--grey); color: #fff; }
+.dr-link.on .ico-paw, .dr-link.on .ico-gear, .dr-link.on .ico-plus { color: #fff; }
+.dr-count { font-size: 0.75rem; font-weight: 700; color: var(--muted); background: var(--grey-soft); border-radius: 999px; padding: 1px 8px; }
+.dr-link.on .dr-count { background: var(--green); color: #fff; }
+.dr-met { margin: 4px 10px 0; font-size: 0.78rem; font-weight: 700; color: var(--green); }
+@media (min-width: 1100px) {
+  .drawer { transform: none; transition: none; box-shadow: none; }
+  .drawer-scrim, .menu-btn, .dr-close { display: none !important; }
+  body { padding-left: 280px; }
+}
+/* the map as the home page */
+.map-actions { flex-wrap: wrap; gap: 8px; }
+.map-review { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--green-soft); color: var(--ink); text-decoration: none; font-weight: 700; border: 2px solid var(--ink); }
+.map-review .ico { width: 20px; height: 20px; color: var(--green); }
+.map-review span { flex: 1; }
+.map-review b { color: var(--green); white-space: nowrap; }
+.map-streak { margin: 14px 0; }
+
+/* ---------- Logo "mame" in collar green; brown as a sub-accent ---------- */
+.wm-mame, .start-hero h1 .wm-mame { color: var(--green); }
+.topbar .wm-mame, .start .wm-mame, .drawer .wm-mame { color: #5fb39f; }
+.drawer .wm-mame { color: var(--green); }
+.rank-badge { background: var(--brown); border-color: var(--brown); }
+.walk-num b { color: var(--brown); }
+.area-num { background: var(--brown); }
+.cal-name { background: var(--brown); }
+.cal-name .ico { color: #f1d3b3; }
+.walk-cal .paw-cell.on { box-shadow: 2px 2px 0 #d9ad7c; }
+.dr-title { color: var(--brown); }
+.dr-count { background: var(--brown-soft); color: var(--brown); }
+.map-deco.bone .ico { opacity: 1; }
+.stop-label small { color: var(--brown); }
+.met-big:nth-child(2) b { color: var(--brown); }
+.walk-next .bar { border-color: var(--ink); }
+.cat-chip small { color: var(--brown); }
+.cat-chip.on small { color: #f1d3b3; }
+.pill-due { background: var(--brown-soft); }
+.map-streak, .map-streak .walk { width: 100%; max-width: none; box-sizing: border-box; }
+.stop-bubble { max-width: calc(50vw - 84px); }
+.stop-bubble > span { white-space: normal; text-align: center; }
+@media (min-width: 1100px) { .topbar .brand-text { display: none; } }
+.map-streak { display: flex; }
+.stop-bubble, .stop-bubble small { white-space: normal; text-align: center; }
+
+/* ---------- Bigger walking trail on flashcards (Yosuke) ---------- */
+.study-top { flex-wrap: wrap; align-items: center; }
+.study-top .trail { order: 3; flex: 1 0 100%; padding-top: 70px; margin-top: -6px; }
+.study-top > .muted { margin-left: auto; font-weight: 700; color: var(--brown); }
+.trail .progress { height: 22px; border-radius: 12px; border-width: 2.5px; }
+.trail .progress > div { border-radius: 10px 0 0 10px; }
+.trail .progress::before { top: -10px; height: 10px; }
+.trail-dog { bottom: 14px; }
+/* walking on the spot all the time; a brisker trot while he moves forward */
+.walker.walking .la, .walker.walking .lb, .walker.walking .w-body, .walker.walking .tail { animation-duration: 0.45s; }
+.walker.walking.striding .la, .walker.walking.striding .lb, .walker.walking.striding .w-body, .walker.walking.striding .tail { animation-duration: 0.28s; }
+.study-top > .btn { position: relative; z-index: 2; }

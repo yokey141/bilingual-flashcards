@@ -387,6 +387,10 @@
       "nav.add": "Add word",
       "nav.ranking": "Ranking",
       "nav.map": "Walk map",
+      "nav.menu": "Menu",
+      "nav.review": "Today's review",
+      "nav.categories": "Categories",
+      "nav.more": "More",
       "map.title": "Walk map",
       "map.intro": "Walk with Kuromame from stop to stop. Each stop has 10 words; meet them all to clear it.",
       "map.areas": ["Home street", "Neighbourhood park", "Riverside path", "Shopping street", "Shrine steps", "Cherry blossom avenue", "Seaside promenade", "Hilltop lookout", "Bamboo grove", "Mountain trail", "Summer festival", "Rice fields"],
@@ -594,6 +598,10 @@
       "nav.add": "単語を追加",
       "nav.ranking": "ランキング",
       "nav.map": "おさんぽマップ",
+      "nav.menu": "メニュー",
+      "nav.review": "今日の復習",
+      "nav.categories": "ジャンル",
+      "nav.more": "その他",
       "map.title": "おさんぽマップ",
       "map.intro": "クロマメと一緒に、ひとつずつ進もう。1つのスポットに10語。全部に出会えばクリア！",
       "map.areas": ["おうちの前の道", "近所の公園", "川沿いの道", "商店街", "神社の石段", "桜並木", "海辺の遊歩道", "丘の上の展望台", "竹林", "山道", "夏祭りの夜道", "田んぼのあぜ道"],
@@ -839,7 +847,7 @@
       '<path d="M81 45C85 32 85 19 81 10.5c-1.3-2.6-4-3.2-6.2-1.6C69 13 63 20 58 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
       '<path d="M23 37c-2-7-2-14 0-19c4 2.6 8.5 7 12 11.5z" fill="' + CREAM + '"/>' +
       '<path d="M77 37c2-7 2-14 0-19c-4 2.6-8.5 7-12 11.5z" fill="' + CREAM + '"/>' +
-      // beige harness strap with a silver ring for the leash
+      // beige harness strap with a silver ring
       '<path d="M25 83q25 12 50 0l1.2 7q-26.2 13.5-52.4 0z" fill="' + BEIGE + '" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
       // head: wide and round
       '<path d="M50 22c24 0 41 14 41 35c0 19-18 30-41 30S9 76 9 57c0-21 17-35 41-35z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -867,8 +875,8 @@
   }
 
   // Kuromame walking (drawn from Yosuke's photo): a small, round black body on short legs,
-  // tan legs with white paws, short straight tail pointing up, beige harness, slack leash,
-  // and his happy face turned towards you. Legs, tail and leash move with CSS while .walking is set.
+  // tan legs with white paws, short straight tail pointing up, beige harness (no leash: Yosuke's call),
+  // and his happy face turned towards you. Legs and tail move with CSS while .walking is set.
   function walker(size, opts) {
     opts = opts || {};
     const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", TAN = "#d9ad7c", BEIGE = "#dcc7a1", PINK = "#f2729c";
@@ -877,8 +885,6 @@
       '<path d="M' + x + ' 64h7.4v12q0 4.6-3.7 4.6t-3.7-4.6z" fill="' + TAN + '" stroke="' + INK + '" stroke-width="1.8"/>' +
       '<path d="M' + (x - 0.6) + ' 78.6q0-2.6 4.3-2.6t4.3 2.6q0 2.6-4.3 2.6t-4.3-2.6z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="1.6"/></g>';
     return '<svg class="walker' + (opts.walking ? " walking" : "") + '" width="' + size + '" height="' + Math.round(size * 0.78) + '" viewBox="0 0 110 86" role="img" aria-label="Kuromame">' +
-      // slack leash from the harness ring up to your hand
-      '<path class="leash" d="M57 47 C 49 36, 58 26, 52 14 S 48 -4, 54 -22" fill="none" stroke="' + PINK + '" stroke-width="2.4" stroke-linecap="round"/>' +
       '<g class="w-body">' +
       leg(34, "la") + leg(46, "lb") +
       // short, fluffy tail pointing straight up
@@ -887,6 +893,9 @@
       '<path d="M35.5 52 C 35.8 48, 35.8 44, 35 41" fill="none" stroke="' + TAN + '" stroke-width="2" stroke-linecap="round"/></g>' +
       // small round body
       '<path d="M30 60c0-10 9-15 22-15s21 5 21 14c0 8-8 11-21 11s-22-2-22-10z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.4"/>' +
+      // neck: joins the head to the body so he reads as one dog
+      '<path d="M55 49c1-6 6-10 13-11l9 5c2 6 0 13-4 17c-6 2-13 0-18-4z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M66 62c4 0 7-3 8-8" fill="none" stroke="' + WHITE + '" stroke-width="3.4" stroke-linecap="round"/>' +
       '<path d="M57 68.5c6 0 12-2 14-7c1 5-3 8.5-9 9c-2 0-4-.6-5-2z" fill="' + WHITE + '"/>' +
       leg(55, "lb") + leg(65, "la") +
       // beige harness strap round the chest
@@ -894,7 +903,7 @@
       '<path d="M58 46q4 11 3 23" fill="none" stroke="' + BEIGE + '" stroke-width="3.8" stroke-linecap="round"/>' +
       '<circle cx="57" cy="47" r="2.2" fill="#c0c0c6" stroke="' + INK + '" stroke-width="1.3"/>' +
       // head: the same happy face as everywhere else, a bit big for the body (chibi)
-      '<g class="w-head"><g transform="translate(57 9) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
+      '<g class="w-head"><g transform="translate(55 12) scale(.47)">' + mascotFace("happy").replace(/<path d="M25 83[^>]*>/, "").replace(/<circle cx="50" cy="94.5"[^>]*>/, "") + "</g></g>" +
       "</g></svg>";
   }
   // Logo: a pink paw in a black circle (Kuromame's paw; the toe pads are little beans, "mame")
@@ -984,10 +993,6 @@
       b.setAttribute("aria-pressed", b.dataset.mode === settings.mode);
     });
     document.getElementById("brand-mascot").innerHTML = logoMark(34);
-    document.getElementById("nav-rank").innerHTML = ico("trophy");
-    const navMap = document.getElementById("nav-map");
-    if (navMap) navMap.innerHTML = ico("map");
-    document.getElementById("nav-gear").innerHTML = ico("gear");
     renderStreakBadge();
   }
   document.getElementById("mode-switch").addEventListener("click", (e) => {
@@ -1302,7 +1307,7 @@
     if (!session) return;
     savedSessions[session.mode] = {
       id: session.id, route: session.route, date: session.date, keys: session.queue.map((i) => i.key),
-      done: session.done, remembered: session.remembered, total: session.total, flipped: session.flipped,
+      done: session.done, steps: session.steps || 0, remembered: session.remembered, total: session.total, flipped: session.flipped,
     };
     save(KEY.sessions, savedSessions);
   }
@@ -1326,7 +1331,7 @@
     const queue = st.keys.map(resolveKey).filter(Boolean);
     if (!queue.length) return null;
     return {
-      id, route: st.route, date: st.date, mode: settings.mode, queue, done: st.done || 0, remembered: st.remembered || 0,
+      id, route: st.route, date: st.date, mode: settings.mode, queue, done: st.done || 0, steps: st.steps || 0, remembered: st.remembered || 0,
       total: Math.max(st.total || 0, queue.length), flipped: !!st.flipped, scheduling: /:due(:|$)/.test(id), reaction: null,
     };
   }
@@ -1400,8 +1405,13 @@
   }
 
   // Kuromame walks along the progress bar to where you are now.
+  // How far along the trail: every press (Forgot or Remembered) is a step forward.
+  const trailPct = (s) => {
+    const steps = Math.max(s.steps || 0, s.done);
+    return !s.queue.length ? 100 : Math.round((steps / (steps + s.queue.length)) * 100);
+  };
   function trailWalk(s) {
-    const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
+    const pct = trailPct(s);
     const from = s.shownPct == null ? pct : s.shownPct;
     s.shownPct = pct;
     if (from === pct) return;
@@ -1409,13 +1419,14 @@
     const dog = app.querySelector(".trail-dog");
     const w = dog && dog.querySelector(".walker");
     if (!fill || !dog || !w) return;
-    w.classList.add("walking");
+    // he always walks on the spot; while moving forward he trots a little faster
+    w.classList.add("striding");
     requestAnimationFrame(() => requestAnimationFrame(() => {
       fill.style.width = pct + "%";
       dog.style.left = pct + "%";
       dog.style.transform = "translateX(-" + pct + "%)";
     }));
-    setTimeout(() => w.classList.remove("walking"), 1100);
+    setTimeout(() => w.classList.remove("striding"), 1100);
   }
 
   function renderStudy(target, kind) {
@@ -1436,11 +1447,11 @@
       persistSession();
     }
     const s = session;
-    const pct = s.total ? Math.round((s.done / s.total) * 100) : 100;
+    const pct = trailPct(s);
     const bar =
       '<div class="study-top"><a class="btn" href="' + (isStop ? "#/map" : "#/") + '">' + esc(isStop ? t("map.back") : t("study.back")) + "</a>" +
       '<div class="trail"><div class="progress"><div style="width:' + (s.shownPct == null ? pct : s.shownPct) + '%"></div></div>' +
-      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(58) + "</div></div>" +
+      '<div class="trail-dog" style="left:' + (s.shownPct == null ? pct : s.shownPct) + "%;transform:translateX(-" + (s.shownPct == null ? pct : s.shownPct) + '%)">' + walker(88, { walking: true }) + "</div></div>" +
       '<span class="muted small">' + esc(t("study.left", { n: s.queue.length })) + "</span></div>";
 
     if (!s.queue.length) {
@@ -1567,6 +1578,7 @@
       }
       saveProgress();
       const streakUp = recordStudyDay();
+      s.steps = Math.max(s.steps || 0, s.done) + 1;
       s.queue.shift();
       if (remembered) {
         s.done++;
@@ -1637,7 +1649,6 @@
       (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
-    html += mapCard();
     html += '<section class="walk-wrap">' + walkCard(false) + "</section>";
     html += '<div class="quick row"><a class="btn btn-add" href="#/add">' + ico("plus") + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">' + ico("trophy") + esc(t("nav.ranking")) + "</a>" +
       (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + ico("book") + esc(t("ipa.open")) + "</a>" : "") + "</div>";
@@ -1875,6 +1886,52 @@
     });
   }
 
+  // ---------- Side bar (slides in on phones, always open on wide screens) ----------
+  const drawerEl = document.getElementById("drawer");
+  const scrimEl = document.getElementById("drawer-scrim");
+  const menuBtn = document.getElementById("nav-menu");
+  function setDrawer(open) {
+    document.body.classList.toggle("drawer-open", open);
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", open);
+  }
+  function todayCount() {
+    const ds = modeDecks();
+    let due = 0, fresh = 0;
+    ds.forEach((d) => { const c = deckCounts(d, false); due += c.due; fresh += c.fresh; });
+    return due + (ds.length ? Math.min(fresh, newLeft(ds[0])) : 0);
+  }
+  function buildDrawer() {
+    if (!drawerEl) return;
+    const h = location.hash || "#/";
+    const link = (href, icon, label, extra, on) =>
+      '<a class="dr-link' + (on || h === href ? " on" : "") + '" href="' + href + '">' + (icon ? ico(icon) : "") + "<span>" + esc(label) + "</span>" + (extra != null && extra !== "" ? '<small class="dr-count">' + esc(extra) + "</small>" : "") + "</a>";
+    const ds = modeDecks();
+    const catCounts = {};
+    ds.forEach((d) => d.cards.forEach((c) => { const k = catOf(c, d.lang); catCounts[k] = (catCounts[k] || 0) + 1; }));
+    const { cur, w } = mapSummary();
+    const n = todayCount();
+    drawerEl.innerHTML =
+      '<div class="dr-head">' + logo(30) + '<button type="button" class="dr-close" id="dr-close" aria-label="Close">×</button></div>' +
+      '<div class="dr-section">' +
+      link("#/", "map", t("map.title"), cur ? t("map.stop", { n: cur.n }) : "", h === "#/map") +
+      link("#/review", "paw", t("nav.review"), n || "", h === "#/review" && settings.cat === "all") +
+      '<div class="dr-met">' + esc(t("map.metNow", { n: w.met })) + "</div></div>" +
+      '<div class="dr-title">' + esc(t("nav.categories")) + "</div><div class=\"dr-section\">" +
+      CATEGORIES.filter((k) => catCounts[k]).map((k) => link("#/cat/" + k, CAT_ICON[k], t("cat." + k), catCounts[k], h === "#/review" && settings.cat === k)).join("") + "</div>" +
+      '<div class="dr-title">' + esc(t("home.decks")) + "</div><div class=\"dr-section\">" +
+      ds.map((d) => link("#/deck/" + encodeURIComponent(d.id), "book", d.name, d.cards.length, h === "#/deck/" + encodeURIComponent(d.id))).join("") + "</div>" +
+      '<div class="dr-title">' + esc(t("nav.more")) + "</div><div class=\"dr-section\">" +
+      link("#/ranking", "trophy", t("nav.ranking")) +
+      link("#/add", "plus", t("nav.add")) +
+      (settings.mode === "en" ? link("#/ipa", "speaker", t("ipa.open")) : "") +
+      link("#/settings", "gear", t("nav.settings")) + "</div>";
+    document.getElementById("dr-close").addEventListener("click", () => setDrawer(false));
+  }
+  if (menuBtn) menuBtn.addEventListener("click", () => setDrawer(!document.body.classList.contains("drawer-open")));
+  if (scrimEl) scrimEl.addEventListener("click", () => setDrawer(false));
+  if (drawerEl) drawerEl.addEventListener("click", (e) => { if (e.target.closest("a")) setDrawer(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+
   // ---------- Walk map page ----------
   function renderMap() {
     session = null;
@@ -1931,8 +1988,13 @@
       '<div class="map-head-top">' + mascot(cur ? "happy" : "happy", 64) + '<div><h1>' + esc(t("map.title")) + '</h1><div class="muted small">' + esc(t("map.intro")) + "</div></div></div>" +
       '<div class="met-stats"><div class="met-big"><b>' + w.met + "</b><span>" + esc(t("map.metLabel")) + '</span></div><div class="met-big"><b>' + w.well + "</b><span>" + esc(t("map.wellLabel")) + '</span></div><div class="met-big"><b>' + stops.filter((x) => x.done).length + "/" + stops.length + "</b><span>" + esc(t("map.stopsLabel")) + "</span></div></div>" +
       '<div class="met-bar"><div style="width:' + pct + '%"></div></div><div class="muted small center">' + esc(t("map.pct", { p: pct, n: w.total })) + "</div>" +
-      (cur ? '<div class="row center"><a class="btn btn-primary btn-big" href="#/study/stop-' + cur.n + '">' + esc(t("map.goStop", { n: cur.n })) + " →</a></div>" : "") +
+      '<div class="row center map-actions">' +
+      (savedFor(settings.mode) ? '<a class="btn btn-big" href="#/resume">' + esc(t("home.continue", { n: savedFor(settings.mode).keys.length })) + "</a>" : "") +
+      (cur ? '<a class="btn btn-primary btn-big" href="#/study/stop-' + cur.n + '">' + esc(t("map.goStop", { n: cur.n })) + " →</a>" : "") +
       "</div>" +
+      (todayCount() ? '<a class="map-review" href="#/study/all">' + ico("paw") + "<span>" + esc(t("home.todayCount", { n: todayCount() })) + '</span><b>' + esc(t("home.start")) + " →</b></a>" : "") +
+      "</div>" +
+      '<div class="streak-card map-streak">' + walkCard(true) + "</div>" +
       '<div class="map" style="height:' + H + 'px">' +
       '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="' + path + '" fill="none" stroke="#e2dccf" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
@@ -2420,10 +2482,17 @@
     else if (h === "#/ipa") renderIpa("");
     else if ((m = h.match(/^#\/ipa\/(.+)$/))) renderIpa(decodeURIComponent(m[1]));
     else if (h === "#/ranking") renderRanking();
-    else if (h === "#/map") renderMap();
+    else if (h === "#/map" || h === "#/") renderMap();
+    else if (h === "#/review") renderHome();
+    else if ((m = h.match(/^#\/cat\/(.+)$/))) {
+      settings.cat = CATEGORIES.indexOf(m[1]) >= 0 ? m[1] : "all";
+      saveSettings();
+      return location.replace("#/review");
+    }
     else if (h === "#/settings") renderSettings();
     else renderHome();
     document.querySelectorAll(".topbar nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
+    buildDrawer();
     fitOneLine(app);
   }
   window.addEventListener("hashchange", () => {
