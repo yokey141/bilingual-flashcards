@@ -28,11 +28,11 @@
     <nav>
       <span id="streak" class="streak-badge"><span class="paw"></span>0</span>
       <a href="#/add" class="icon-link" data-i18n-title="nav.add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></a>
-      <a href="#/map" class="icon-link" data-i18n-title="nav.map" id="nav-map"></a>
-      <a href="#/ranking" class="icon-link" data-i18n-title="nav.ranking" id="nav-rank"></a>
-      <a href="#/settings" class="icon-link" data-i18n-title="nav.settings" id="nav-gear"></a>
+      <button type="button" class="icon-link menu-btn" data-i18n-title="nav.menu" id="nav-menu" aria-controls="drawer" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     </nav>
   </header>
+  <aside id="drawer" class="drawer" aria-label="Menu"></aside>
+  <div id="drawer-scrim" class="drawer-scrim"></div>
   <main id="app" tabindex="-1"></main>
   <footer class="footer"><span data-i18n="footer"></span></footer>
   <div id="toast" role="status" aria-live="polite"></div>
