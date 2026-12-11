@@ -14,6 +14,8 @@
     daily: "bf.v2.daily",
     stats: "bf.v2.stats",
     sessions: "bf.v2.sessions",
+    tomb: "bf.v2.tomb",
+    sync: "bf.v2.sync",
   };
   const DAY = 24 * 60 * 60 * 1000;
   const LANGS = ["ja", "en"];
@@ -34,18 +36,24 @@
       return fallback;
     }
   }
+  const SYNCED_KEYS = [KEY.decks, KEY.progress, KEY.stats, KEY.tomb];
+  var syncReady = false; // becomes true once the sync code below has loaded
   function save(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
       toast(t("toast.saveFailed"));
     }
+    if (SYNCED_KEYS.indexOf(key) >= 0 && syncReady) scheduleSync();
   }
 
   let decks = load(KEY.decks, null);
   let progress = load(KEY.progress, {});
   let settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY.settings, {}));
   let stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, load(KEY.stats, {}));
+  let tomb = load(KEY.tomb, {}); // when things were deleted, so sync doesn't bring them back
+  const bury = (key) => (tomb[key] = Date.now());
+  const saveTomb = () => save(KEY.tomb, tomb);
 
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -244,7 +252,7 @@
       "nav.ranking": "Ranking",
       "nav.settings": "Settings",
       "nav.home": "Home",
-      footer: "Your words and progress are saved in this browser only.",
+      footer: "Your words and progress are saved on this device. Turn on sync in Settings to share them with your other devices.",
       "home.hello": "Kuromame: Ready to keep your English sharp? Woof!",
       "home.todayCount": "{n} words to review today",
       "home.nothing": "All caught up! Nice work.",
@@ -337,6 +345,29 @@
       "settings.autoSpeak": "Read words aloud automatically",
       "settings.on": "On",
       "settings.off": "Off",
+      "sync.title": "Sync between devices",
+      "sync.notReady": "Automatic sync isn't switched on for this copy of the app yet. You can still move your data with Backup below.",
+      "sync.intro": "Use the same code on your laptop and iPhone, and your words, progress and streak stay the same on both, automatically.",
+      "sync.create": "Create a sync code",
+      "sync.enterLabel": "Already made a code on your other device? Enter it here:",
+      "sync.link": "Link",
+      "sync.bad": "That code doesn't look right. It's 12 letters and numbers, like ABCD-EFGH-JKLM.",
+      "sync.yourCode": "Your sync code",
+      "sync.codeHelp": "Enter this code in Settings on your other device. Keep it to yourself: anyone with the code can see your flashcards.",
+      "sync.now": "Sync now",
+      "sync.last": "Last synced: {t}",
+      "sync.never": "Not synced yet",
+      "sync.syncing": "Syncing…",
+      "sync.error": "Couldn't sync (offline?). It will try again automatically.",
+      "sync.stop": "Stop syncing on this device",
+      "sync.confirmStop": "Stop syncing on this device? Your words stay here, and your other device keeps its copy.",
+      "sync.copy": "Copy",
+      "sync.copied": "Copied",
+      "sync.linked": "Linked! Syncing now…",
+      "sync.done": "Synced ✓",
+      "install.title": "Install on iPhone",
+      "install.steps": "Open this page in Safari, tap the Share button (□↑), then “Add to Home Screen”. Kuromame will appear on your home screen and the app works offline.",
+      "install.done": "You're using the installed app. 🎉",
       "settings.backup": "Backup",
       "settings.backupHelp": "Download all your decks and progress as one file, then load it on another device or browser.",
       "settings.export": "Download backup",
@@ -375,7 +406,7 @@
       "nav.ranking": "ランキング",
       "nav.settings": "設定",
       "nav.home": "ホーム",
-      footer: "単語と学習記録はこのブラウザの中だけに保存されます。",
+      footer: "単語と学習記録はこの端末に保存されます。設定の「同期」をオンにすると、ほかの端末と共有できます。",
       "home.hello": "クロマメ「今日も日本語をみがこうワン！」",
       "home.todayCount": "今日の復習：{n} 語",
       "home.nothing": "全部終わりました。おつかれさま！",
@@ -468,6 +499,29 @@
       "settings.autoSpeak": "自動で読み上げる",
       "settings.on": "オン",
       "settings.off": "オフ",
+      "sync.title": "端末間の同期",
+      "sync.notReady": "このアプリではまだ自動同期が有効になっていません。下の「バックアップ」でデータを移すことはできます。",
+      "sync.intro": "パソコンとiPhoneで同じコードを使うと、単語・学習記録・連続記録が自動で同じになります。",
+      "sync.create": "同期コードを作る",
+      "sync.enterLabel": "別の端末でコードを作った場合は、ここに入力：",
+      "sync.link": "つなぐ",
+      "sync.bad": "コードが正しくないようです。ABCD-EFGH-JKLM のような英数字12文字です。",
+      "sync.yourCode": "あなたの同期コード",
+      "sync.codeHelp": "もう一方の端末の「設定」でこのコードを入力してください。コードを知っている人は単語帳を見られるので、他の人には教えないでください。",
+      "sync.now": "今すぐ同期",
+      "sync.last": "最終同期：{t}",
+      "sync.never": "まだ同期していません",
+      "sync.syncing": "同期中…",
+      "sync.error": "同期できませんでした（オフライン？）。自動でもう一度試します。",
+      "sync.stop": "この端末の同期をやめる",
+      "sync.confirmStop": "この端末の同期をやめますか？単語はこの端末に残り、もう一方の端末のデータもそのままです。",
+      "sync.copy": "コピー",
+      "sync.copied": "コピーしました",
+      "sync.linked": "つながりました！同期しています…",
+      "sync.done": "同期しました ✓",
+      "install.title": "iPhoneにインストール",
+      "install.steps": "Safariでこのページを開き、共有ボタン（□↑）→「ホーム画面に追加」をタップ。ホーム画面にクロマメが現れ、オフラインでも使えます。",
+      "install.done": "インストールしたアプリで使っています。🎉",
       "settings.backup": "バックアップ",
       "settings.backupHelp": "デッキと学習記録をファイルに保存し、別の端末やブラウザで読み込めます。",
       "settings.export": "バックアップを保存",
@@ -685,7 +739,10 @@
     lookupPron(card.word).then((ipa) => {
       delete pronPending[card.id];
       if (ipa === null) return;
-      if (ipa) card.pron = ipa;
+      if (ipa) {
+        card.pron = ipa;
+        card.u = Date.now();
+      }
       else card.pronChecked = true;
       saveDecks();
       if (ipa && onDone) onDone(ipa);
@@ -1038,6 +1095,7 @@
         const p = progress[item.key];
         if (p) {
           p.reviews = (p.reviews || 0) + 1;
+          p.lastSeen = Date.now();
           if (!remembered) p.forgot = (p.forgot || 0) + 1;
         }
       }
@@ -1132,7 +1190,7 @@
       })
     );
     document.getElementById("new-deck").addEventListener("click", () => {
-      const d = { id: uid(), lang: settings.mode, name: settings.mode === "ja" ? "新しいデッキ" : "New deck", description: "", cards: [] };
+      const d = { id: uid(), u: Date.now(), lang: settings.mode, name: settings.mode === "ja" ? "新しいデッキ" : "New deck", description: "", cards: [] };
       decks.push(d);
       saveDecks();
       location.hash = "#/deck/" + encodeURIComponent(d.id);
@@ -1142,7 +1200,7 @@
         const cards = parseDelimited(text, settings.mode);
         if (!cards.length) return toast(t("toast.bad"));
         const name = filename.replace(/\.(csv|tsv|txt)$/i, "");
-        decks.push({ id: uid(), lang: settings.mode, name, description: "", cards });
+        decks.push({ id: uid(), u: Date.now(), lang: settings.mode, name, description: "", cards });
         saveDecks();
         toast(t("toast.imported", { name, n: cards.length }));
         render();
@@ -1200,10 +1258,10 @@
       if (api.editingId) {
         var card = deck.cards.find((c) => c.id === api.editingId);
         if (card.word !== v.word) delete card.pronChecked;
-        Object.assign(card, v);
+        Object.assign(card, v, { u: Date.now() });
         toast(t("toast.saved"));
       } else {
-        var card = Object.assign({ id: uid() }, v);
+        var card = Object.assign({ id: uid(), u: Date.now() }, v);
         deck.cards.push(card);
         toast(t("form.addedTo", { cat: catLabel(v.cat) }));
       }
@@ -1280,6 +1338,7 @@
     $("d-save").addEventListener("click", () => {
       deck.name = $("d-name").value.trim() || deck.name;
       deck.description = $("d-desc").value.trim();
+      deck.u = Date.now();
       saveDecks();
       toast(t("toast.saved"));
     });
@@ -1293,6 +1352,8 @@
         if (!(await ask(t("deck.confirmCard")))) return;
         deck.cards = deck.cards.filter((x) => x.id !== btn.dataset.del);
         delete progress[pkey(deck.id, btn.dataset.del)];
+        bury(deck.id + "|" + btn.dataset.del);
+        saveTomb();
         saveDecks();
         saveProgress();
         if (form.editingId === btn.dataset.del) form.reset();
@@ -1302,6 +1363,7 @@
     $("bulk-add").addEventListener("click", () => {
       const cards = parseDelimited($("bulk").value, deck.lang);
       if (!cards.length) return toast(t("toast.bad"));
+      cards.forEach((c) => (c.u = Date.now()));
       deck.cards.push(...cards);
       saveDecks();
       $("bulk").value = "";
@@ -1312,20 +1374,29 @@
     $("reset").addEventListener("click", async () => {
       if (!(await ask(t("deck.confirmReset")))) return;
       Object.keys(progress).forEach((k) => {
-        if (k.startsWith(deck.id + "|")) delete progress[k];
+        if (k.startsWith(deck.id + "|")) {
+          delete progress[k];
+          bury("p:" + k);
+        }
       });
       saveProgress();
+      saveTomb();
       toast(t("toast.saved"));
     });
     $("delete").addEventListener("click", async () => {
       if (!(await ask(t("deck.confirmDelete")))) return;
       decks = decks.filter((d) => d !== deck);
+      bury(deck.id);
       Object.keys(progress).forEach((k) => {
-        if (k.startsWith(deck.id + "|")) delete progress[k];
+        if (k.startsWith(deck.id + "|")) {
+          delete progress[k];
+          bury("p:" + k);
+        }
       });
       ensureMyWords();
       saveDecks();
       saveProgress();
+      saveTomb();
       location.hash = "#/";
     });
   }
@@ -1365,6 +1436,8 @@
       '<div class="setting"><div class="title">' + esc(t("settings.readingOnFront")) + "</div>" + seg("readingOnFront", [["true", t("settings.on")], ["false", t("settings.off")]], settings.readingOnFront) + "</div>" +
       '<div class="setting"><div class="title">' + esc(t("settings.autoSpeak")) + "</div>" + seg("autoSpeak", [["true", t("settings.on")], ["false", t("settings.off")]], settings.autoSpeak) + "</div>" +
       "</div>" +
+      "<h2>" + esc(t("sync.title")) + '</h2><div class="panel" id="sync-panel">' + syncPanelHtml() + "</div>" +
+      "<h2>" + esc(t("install.title")) + '</h2><div class="panel"><p style="margin:0">' + esc(isStandalone() ? t("install.done") : t("install.steps")) + "</p></div>" +
       "<h2>" + esc(t("settings.backup")) + '</h2><div class="panel"><p class="help" style="margin-top:0">' + esc(t("settings.backupHelp")) + "</p>" +
       '<div class="row"><button id="s-export" type="button">' + esc(t("settings.export")) + '</button><button id="s-import" type="button">' + esc(t("settings.import")) + "</button></div>" +
       '<div class="row" style="margin-top:16px"><button id="s-restore" type="button">' + esc(t("settings.restore")) + '</button><span class="spacer"></span><button id="s-reset" type="button" class="btn-danger">' + esc(t("settings.resetAll")) + "</button></div></div>";
@@ -1382,6 +1455,7 @@
         renderSettings();
       })
     );
+    wireSyncPanel();
     document.getElementById("s-new").addEventListener("change", (e) => {
       const n = Math.max(0, Math.min(500, parseInt(e.target.value, 10) || 0));
       settings.newPerDay = n;
@@ -1420,6 +1494,7 @@
     document.getElementById("s-restore").addEventListener("click", () => {
       templateDecks().forEach((td) => {
         const existing = findDeck(td.id);
+        td.cards.forEach((c) => (c.u = Date.now()));
         if (!existing) decks.push(td);
         else {
           // Put back any template words that were deleted, keep everything else.
@@ -1439,6 +1514,10 @@
       stats = { streak: 0, best: 0, last: null, days: [] };
       localStorage.removeItem(KEY.daily);
       LANGS.forEach(dropSession);
+      tomb = {};
+      saveTomb();
+      syncState = { code: null, last: 0 }; // erasing only this device: unlink it so the old data doesn't sync back
+      save(KEY.sync, syncState);
       save(KEY.stats, stats);
       saveDecks();
       saveProgress();
@@ -1446,6 +1525,152 @@
       location.hash = "#/";
     });
   }
+
+  // ---------- Sync between devices (see js/sync.js) ----------
+  let syncState = load(KEY.sync, { code: null, last: 0 });
+  let syncBusy = false;
+  let syncAgain = false;
+  let syncTimer = null;
+  let syncApplying = false;
+  let syncStatus = ""; // "", "syncing", "error"
+  syncReady = true;
+  const canSync = () => !!(window.Sync && window.Sync.configured() && syncState.code && window.fetch);
+  function isStandalone() {
+    return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  }
+  function scheduleSync() {
+    if (syncApplying || !canSync()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 3000);
+  }
+  function setSyncStatus(st) {
+    syncStatus = st;
+    const el = document.getElementById("sync-status");
+    if (el) el.textContent = syncStatusText();
+  }
+  function syncStatusText() {
+    if (syncStatus === "syncing") return t("sync.syncing");
+    if (syncStatus === "error") return t("sync.error");
+    if (!syncState.last) return t("sync.never");
+    const when = new Date(syncState.last).toLocaleString(settings.mode === "ja" ? "ja-JP" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    return t("sync.last", { t: when });
+  }
+  function syncNow() {
+    clearTimeout(syncTimer);
+    if (!canSync()) return Promise.resolve(false);
+    if (syncBusy) {
+      syncAgain = true;
+      return Promise.resolve(false);
+    }
+    syncBusy = true;
+    setSyncStatus("syncing");
+    const code = syncState.code;
+    const local = { decks, progress, stats, tomb };
+    const localJson = JSON.stringify(local);
+    return window.Sync.pull(code)
+      .then((remote) => {
+        const merged = remote ? window.Sync.merge(local, remote) : local;
+        const mergedJson = JSON.stringify(merged);
+        if (mergedJson !== localJson) applySynced(merged);
+        if (!remote || mergedJson !== JSON.stringify(remote)) return window.Sync.push(code, merged);
+      })
+      .then(() => {
+        syncState.last = Date.now();
+        save(KEY.sync, syncState);
+        setSyncStatus("");
+        return true;
+      })
+      .catch(() => {
+        setSyncStatus("error");
+        return false;
+      })
+      .finally(() => {
+        syncBusy = false;
+        if (syncAgain) {
+          syncAgain = false;
+          scheduleSync();
+        }
+      });
+  }
+  function applySynced(m) {
+    syncApplying = true;
+    decks = m.decks;
+    ensureMyWords();
+    progress = m.progress;
+    stats = Object.assign({ streak: 0, best: 0, last: null, days: [] }, m.stats);
+    tomb = m.tomb || {};
+    saveDecks();
+    saveProgress();
+    save(KEY.stats, stats);
+    saveTomb();
+    syncApplying = false;
+    renderStreakBadge();
+    // Refresh the screen unless you're in the middle of studying or typing.
+    const typing = document.activeElement && /input|textarea|select/i.test(document.activeElement.tagName);
+    if (!typing && !/^#\/(study|practice|add|deck)\//.test(location.hash + "/")) render();
+  }
+
+  function syncPanelHtml() {
+    if (!window.Sync || !window.Sync.configured()) return '<p class="help" style="margin:0">' + esc(t("sync.notReady")) + "</p>";
+    if (!syncState.code) {
+      return '<p style="margin-top:0">' + esc(t("sync.intro")) + "</p>" +
+        '<button type="button" class="btn-primary" id="sync-create">' + esc(t("sync.create")) + "</button>" +
+        '<label for="sync-code">' + esc(t("sync.enterLabel")) + '</label><div class="row"><input type="text" id="sync-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="max-width:240px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em">' +
+        '<button type="button" id="sync-link">' + esc(t("sync.link")) + "</button></div>";
+    }
+    return '<div class="muted small">' + esc(t("sync.yourCode")) + '</div><div class="row"><span class="sync-code">' + esc(syncState.code) + '</span><button type="button" id="sync-copy">' + esc(t("sync.copy")) + "</button></div>" +
+      '<p class="help">' + esc(t("sync.codeHelp")) + "</p>" +
+      '<div class="row"><button type="button" class="btn-primary" id="sync-now">' + esc(t("sync.now")) + '</button><span class="muted small" id="sync-status">' + esc(syncStatusText()) + "</span></div>" +
+      '<div class="row" style="margin-top:14px"><button type="button" class="btn-danger" id="sync-stop">' + esc(t("sync.stop")) + "</button></div>";
+  }
+  function wireSyncPanel() {
+    const $ = (id) => document.getElementById(id);
+    const refresh = () => {
+      const panel = $("sync-panel");
+      if (panel) {
+        panel.innerHTML = syncPanelHtml();
+        wireSyncPanel();
+      }
+    };
+    const start = (code) => {
+      syncState = { code, last: 0 };
+      save(KEY.sync, syncState);
+      refresh();
+      toast(t("sync.linked"));
+      syncNow().then((ok) => {
+        if (ok) toast(t("sync.done"));
+        refresh();
+      });
+    };
+    if ($("sync-create")) $("sync-create").addEventListener("click", () => start(window.Sync.newCode()));
+    if ($("sync-link")) {
+      const go = () => {
+        const code = window.Sync.normalizeCode($("sync-code").value);
+        if (!code) return toast(t("sync.bad"));
+        start(code);
+      };
+      $("sync-link").addEventListener("click", go);
+      $("sync-code").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) go();
+      });
+    }
+    if ($("sync-copy")) $("sync-copy").addEventListener("click", () => {
+      try {
+        navigator.clipboard.writeText(syncState.code).then(() => toast(t("sync.copied")), () => {});
+      } catch (e) {}
+    });
+    if ($("sync-now")) $("sync-now").addEventListener("click", () => syncNow().then((ok) => ok && toast(t("sync.done"))));
+    if ($("sync-stop")) $("sync-stop").addEventListener("click", async () => {
+      if (!(await ask(t("sync.confirmStop")))) return;
+      syncState = { code: null, last: 0 };
+      save(KEY.sync, syncState);
+      refresh();
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (canSync()) syncNow();
+  });
+  window.addEventListener("online", () => canSync() && syncNow());
 
   // ---------- Pronunciation guide ----------
   const IPA = window.IPA_GUIDE || [];
@@ -1556,4 +1781,12 @@
 
   applyChrome();
   render();
+  if (canSync()) syncNow();
+
+  // Offline support + "Add to Home Screen" (only works when served over http/https).
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    try {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    } catch (e) {}
+  }
 })();

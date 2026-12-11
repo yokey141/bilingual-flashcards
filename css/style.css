@@ -253,3 +253,13 @@ a.pron.empty #pron-text { display: none; }
 .ipa-tip { line-height: 1.5; }
 .ipa-tip.ja { color: var(--muted); font-size: 0.95rem; }
 @media (max-width: 480px) { .ipa-sym { width: 52px; height: 52px; font-size: 1.4rem; } .ipa-item { gap: 10px; } }
+
+/* iPhone: keep content clear of the notch / Dynamic Island and home bar */
+.topbar { padding-top: max(10px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+@media (max-width: 560px) { .topbar { padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } }
+main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.footer { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+#toast { bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); }
+html { -webkit-text-size-adjust: 100%; }
+button, .btn, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sync-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.08em; background: var(--soft); border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; }
