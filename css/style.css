@@ -227,3 +227,29 @@ ruby rt { font-size: 0.5em; color: var(--muted); }
 .pron { font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Segoe UI", "Noto Sans", system-ui, sans-serif; font-size: 1.15rem; color: var(--muted); letter-spacing: 0.02em; }
 .pron:empty { display: none; }
 .speak-row { display: flex; gap: 4px; }
+a.pron { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 2px 8px; }
+a.pron:hover { background: var(--soft); }
+a.pron.empty #pron-text { display: none; }
+.pron-help { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); font-size: 0.75rem; font-weight: 800; color: var(--ink); background: var(--sun); font-family: inherit; }
+
+/* Pronunciation guide */
+.ipa-word { margin-bottom: 8px; }
+.ipa-word-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ipa-word-top > div { flex: 1; }
+.small-word { font-size: 1.8rem; }
+.big-pron { font-size: 1.4rem; color: var(--ink); }
+.ipa-word h2 { margin: 14px 0 8px; font-size: 1rem; }
+.ipa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ipa-chip { min-width: 44px; font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Segoe UI", "Noto Sans", sans-serif; font-size: 1.2rem; padding: 4px 10px; }
+.ipa-list { display: grid; gap: 10px; }
+.ipa-item { display: flex; gap: 14px; background: var(--card); border: 2.5px solid var(--line); border-radius: 16px; padding: 12px 14px; box-shadow: 3px 3px 0 var(--ink); scroll-margin: 90px; }
+.ipa-item.flash { animation: flash 1.2s ease; }
+@keyframes flash { 0%, 40% { background: var(--sun); } 100% { background: var(--card); } }
+.ipa-sym { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--line); font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Segoe UI", "Noto Sans", sans-serif; font-size: 1.7rem; font-weight: 700; }
+.ipa-body { flex: 1; display: grid; gap: 6px; }
+.ipa-ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.ipa-exbtn { min-height: 36px; padding: 4px 10px; font-weight: 400; box-shadow: 2px 2px 0 var(--ink); border-width: 2px; }
+.ipa-exbtn mark { background: var(--sun); color: var(--ink); font-weight: 800; border-radius: 4px; padding: 0 2px; }
+.ipa-tip { line-height: 1.5; }
+.ipa-tip.ja { color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 480px) { .ipa-sym { width: 52px; height: 52px; font-size: 1.4rem; } .ipa-item { gap: 10px; } }

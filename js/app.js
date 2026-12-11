@@ -354,6 +354,18 @@
       "toast.noVoice": "Your browser has no voice for this language",
       speak: "Play audio",
       speakSlow: "Play slowly",
+      "ipa.title": "Pronunciation guide",
+      "ipa.open": "📖 Pronunciation guide",
+      "ipa.intro": "The symbols between / / show how an English word sounds. Tap an example word to hear it.",
+      "ipa.note": "Audio uses your device's built-in voice, so it plays whole example words rather than single sounds.",
+      "ipa.inWord": "Sounds in “{w}”",
+      "ipa.tapHint": "Tap a symbol to jump to its explanation.",
+      "ipa.vowel": "Vowels",
+      "ipa.diphthong": "Two-part vowels and r-vowels",
+      "ipa.consonant": "Consonants",
+      "ipa.mark": "Marks",
+      "ipa.back": "← Back",
+      "ipa.what": "What do these symbols mean?",
       "form.pron": "Pronunciation (IPA, optional)",
       "form.pronHelp": "Leave empty and it's looked up automatically.",
       notFound: "Not found",
@@ -473,6 +485,18 @@
       "toast.noVoice": "このブラウザにはこの言語の音声がありません",
       speak: "音声を再生",
       speakSlow: "ゆっくり再生",
+      "ipa.title": "発音記号ガイド",
+      "ipa.open": "📖 発音記号ガイド",
+      "ipa.intro": "/ / の中の記号は、英単語の発音を表します。例の単語をタップすると音声が聞けます。",
+      "ipa.note": "音声は端末の読み上げ機能を使うため、記号ひとつではなく例の単語全体を再生します。",
+      "ipa.inWord": "「{w}」の発音",
+      "ipa.tapHint": "記号をタップすると、その説明に移動します。",
+      "ipa.vowel": "母音",
+      "ipa.diphthong": "二重母音・r のつく母音",
+      "ipa.consonant": "子音",
+      "ipa.mark": "記号",
+      "ipa.back": "← 戻る",
+      "ipa.what": "この記号の意味は？",
       notFound: "見つかりません",
     },
   };
@@ -938,7 +962,7 @@
 
     let inner = '<span class="cat-tag">' + esc(catLabel(catOf(c, lang))) + "</span>" +
       '<div class="word-wrap"><div class="word" lang="' + lang + '">' + esc(c.word) + "</div>" +
-      (isJa ? "" : '<div class="pron" id="pron">' + esc(c.pron || "") + "</div>") +
+      (isJa ? "" : '<a class="pron" id="pron" href="#/ipa/' + encodeURIComponent(c.word) + '" title="' + esc(t("ipa.what")) + '"><span id="pron-text">' + esc(c.pron || "") + '</span> <span class="pron-help">?</span></a>') +
       (showReadingNow ? '<div class="reading' + (isJa ? "" : " pos") + '">' + esc(c.reading) + "</div>" : "") +
       '<div class="speak-row">' + speakBtn("word") + (isJa ? "" : speakBtn("slow", "🐢", t("speakSlow"))) + "</div></div>";
     if (s.flipped) {
@@ -983,9 +1007,17 @@
       renderStudy(target, kind);
     };
     document.getElementById("card").addEventListener("click", flip);
+    const pronLink = document.getElementById("pron");
+    if (pronLink) {
+      if (!c.pron) pronLink.classList.add("empty");
+      pronLink.addEventListener("click", (e) => e.stopPropagation());
+    }
     if (!isJa && !c.pron) fillPron(c, (ipa) => {
-      const el = document.getElementById("pron");
-      if (el && s.queue[0] === item) el.textContent = ipa;
+      const el = document.getElementById("pron-text");
+      if (el && s.queue[0] === item) {
+        el.textContent = ipa;
+        el.parentNode.classList.remove("empty");
+      }
     });
     const showBtn = document.getElementById("show");
     if (showBtn) showBtn.addEventListener("click", flip);
@@ -1077,7 +1109,8 @@
       (dueTotal && !(resume && resume.id === sessionId("all", "due")) ? '<a class="btn btn-primary btn-big" href="#/study/all">' + esc(t("home.start")) + " →</a>" : "") +
       (settings.cat !== "all" && wordsInCat ? '<a class="btn" href="#/practice/all">' + esc(t("home.practiceCat", { cat: t("cat." + settings.cat) })) + "</a>" : "") +
       "</div></section>";
-    html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a></div>";
+    html += '<div class="quick row"><a class="btn btn-add" href="#/add">＋ ' + esc(t("nav.add")) + '</a><a class="btn" href="#/ranking">🏆 ' + esc(t("nav.ranking")) + "</a>" +
+      (settings.mode === "en" ? '<a class="btn" href="#/ipa">' + esc(t("ipa.open")) + "</a>" : "") + "</div>";
     html += "<h2>" + esc(t("home.decks")) + '</h2><div class="deck-list">' + ds.map((d) => {
       const c = deckCounts(d, false);
       return '<div class="deck"><div class="deck-info"><div class="deck-name">' + esc(d.name) + "</div>" +
@@ -1414,6 +1447,77 @@
     });
   }
 
+  // ---------- Pronunciation guide ----------
+  const IPA = window.IPA_GUIDE || [];
+  const IPA_TOKENS = (() => {
+    const list = [];
+    IPA.forEach((g, i) => [g.sym].concat(g.alt || []).forEach((sym) => list.push({ sym, i })));
+    return list.sort((a, b) => b.sym.length - a.sym.length);
+  })();
+  // Split "/ˈɛləkwənt/" into the guide entries it uses.
+  function ipaTokens(text) {
+    const out = [];
+    let i = 0;
+    text = String(text || "").replace(/\([^)]*\)/g, " "); // drop labels like "(verb)"
+    while (i < text.length) {
+      const ch = text[i];
+      if ("/[]() ,·".includes(ch)) {
+        i++;
+        continue;
+      }
+      const hit = IPA_TOKENS.find((tk) => text.startsWith(tk.sym, i));
+      if (hit) {
+        out.push({ text: hit.sym, i: hit.i });
+        i += hit.sym.length;
+      } else {
+        out.push({ text: ch, i: -1 });
+        i++;
+      }
+    }
+    return out;
+  }
+  const exHtml = (ex) => esc(ex).replace(/&lt;(.*?)&gt;/g, "<mark>$1</mark>");
+  const exPlain = (ex) => ex.replace(/[<>]/g, "").replace(/\(.*?\)/g, "").replace(/\./g, "").trim();
+
+  function renderIpa(word) {
+    session = null;
+    let card = null;
+    if (word) decks.some((d) => d.lang === "en" && (card = d.cards.find((c) => c.word === word)));
+    let html = '<div class="row"><button type="button" id="ipa-back">' + esc(t("ipa.back")) + "</button></div>" +
+      '<div class="add-head">' + mascot("think", 64) + "<div><h1>" + esc(t("ipa.title")) + '</h1><p class="muted">' + esc(t("ipa.intro")) + "</p></div></div>";
+    if (card && card.pron) {
+      const toks = ipaTokens(card.pron).filter((tk) => tk.i >= 0 && IPA[tk.i].kind !== "mark" || tk.text === "ˈ" || tk.text === "ˌ");
+      html += '<div class="panel ipa-word"><div class="ipa-word-top"><div><div class="word small-word" lang="en">' + esc(card.word) + '</div><div class="pron big-pron">' + esc(card.pron) + "</div></div>" +
+        '<button class="speak" type="button" data-say="' + esc(card.word) + '">🔊</button><button class="speak" type="button" data-say="' + esc(card.word) + '" data-slow="1">🐢</button></div>' +
+        "<h2>" + esc(t("ipa.inWord", { w: card.word })) + '</h2><div class="ipa-chips">' +
+        toks.map((tk) => '<button type="button" class="ipa-chip" data-jump="' + tk.i + '">' + esc(tk.text) + "</button>").join("") +
+        '</div><p class="help">' + esc(t("ipa.tapHint")) + "</p></div>";
+    }
+    ["vowel", "diphthong", "consonant", "mark"].forEach((kind) => {
+      html += "<h2>" + esc(t("ipa." + kind)) + '</h2><div class="ipa-list">' + IPA.map((g, i) => (g.kind !== kind ? "" :
+        '<div class="ipa-item" id="ipa-' + i + '"><div class="ipa-sym">' + esc(g.sym) + "</div>" +
+        '<div class="ipa-body"><div class="ipa-ex">' + g.ex.map((ex) => '<button type="button" class="ipa-exbtn" data-say="' + esc(exPlain(ex)) + '">🔊 <span>' + exHtml(ex) + "</span></button>").join("") + "</div>" +
+        '<div class="ipa-tip" lang="en">' + esc(g.en) + '</div><div class="ipa-tip ja" lang="ja">' + esc(g.ja) + "</div>" +
+        (g.alt && g.alt.length ? '<div class="help">= ' + g.alt.map(esc).join("  ") + "</div>" : "") + "</div></div>"
+      )).join("") + "</div>";
+    });
+    html += '<p class="help">' + esc(t("ipa.note")) + "</p>";
+    app.innerHTML = html;
+    document.getElementById("ipa-back").addEventListener("click", () => {
+      if (history.length > 1) history.back();
+      else location.hash = "#/";
+    });
+    app.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => speak(b.dataset.say, "en", b.dataset.slow ? 0.6 : 0.9)));
+    app.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
+      const el = document.getElementById("ipa-" + b.dataset.jump);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("flash");
+      void el.offsetWidth;
+      el.classList.add("flash");
+    }));
+  }
+
   function renderNotFound() {
     app.innerHTML = '<div class="done panel">' + mascot("oops", 80) + '<p class="muted">' + esc(t("notFound")) + '</p><a class="btn" href="#/">' + esc(t("study.back")) + "</a></div>";
   }
@@ -1437,6 +1541,8 @@
     else if ((m = h.match(/^#\/practice\/(.+)$/))) renderStudy(decodeURIComponent(m[1]), "practice");
     else if ((m = h.match(/^#\/deck\/(.+)$/))) renderDeck(decodeURIComponent(m[1]));
     else if (h === "#/add") renderAdd();
+    else if (h === "#/ipa") renderIpa("");
+    else if ((m = h.match(/^#\/ipa\/(.+)$/))) renderIpa(decodeURIComponent(m[1]));
     else if (h === "#/ranking") renderRanking();
     else if (h === "#/settings") renderSettings();
     else renderHome();
