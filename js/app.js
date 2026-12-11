@@ -568,36 +568,50 @@
   // mood: calm | happy | oops | think
   function mascot(mood, size) {
     size = size || 56;
-    const FUR = "#26262b", INK = "#161618", WHITE = "#fbf8f2", EYE = "#5a3420", TONGUE = "#ff7f98";
+    const FUR = "#2a2a30", INK = "#18181b", WHITE = "#fffaf2", IRIS = "#3b2219", TONGUE = "#ff8aa1", EAR = "#d9a8b2";
+    const eye = (x, y, up) =>
+      '<ellipse cx="' + x + '" cy="' + y + '" rx="6.2" ry="7" fill="' + IRIS + '" stroke="#6b5a52" stroke-width="1.4"/>' +
+      '<circle cx="' + (x + 1.8) + '" cy="' + (y - (up ? 3.4 : 2.4)) + '" r="2.5" fill="#fff"/>' +
+      '<circle cx="' + (x - 2.1) + '" cy="' + (y + (up ? 1.2 : 2.8)) + '" r="1.1" fill="#fff"/>';
     const eyes = {
-      calm: '<circle cx="37" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="63" cy="52" r="5.2" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="38.6" cy="50.3" r="1.7" fill="#fff"/><circle cx="64.6" cy="50.3" r="1.7" fill="#fff"/>',
-      happy: '<path d="M31 54q6-8 12 0M57 54q6-8 12 0" fill="none" stroke="' + WHITE + '" stroke-width="3.6" stroke-linecap="round"/>',
-      oops: '<path d="M32 48l9 8M41 48l-9 8M59 48l9 8M68 48l-9 8" stroke="' + WHITE + '" stroke-width="3.4" stroke-linecap="round"/>',
-      think: '<circle cx="38" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="64" cy="50" r="5" fill="' + EYE + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="39.5" cy="48" r="1.7" fill="#fff"/><circle cx="65.5" cy="48" r="1.7" fill="#fff"/>',
+      calm: eye(36, 54) + eye(64, 54),
+      think: eye(36, 53, true) + eye(64, 53, true),
+      happy: '<path d="M29.5 56q6.5-8.5 13 0M57.5 56q6.5-8.5 13 0" fill="none" stroke="' + WHITE + '" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M29.5 56q6.5-8.5 13 0M57.5 56q6.5-8.5 13 0" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>',
+      oops: '<path d="M30 50l9 4.5l-9 4.5M70 50l-9 4.5l9 4.5" fill="none" stroke="' + WHITE + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M30 50l9 4.5l-9 4.5M70 50l-9 4.5l9 4.5" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
     }[mood] || "";
     const mouth = {
-      calm: '<path d="M50 70v3M42 72q4 4 8 1q4 3 8-1" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M46.5 74.5q3.5 7 7 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2"/>',
-      happy: '<path d="M38 71q12 14 24 0z" fill="#3b1d24" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M43.5 75q0 16 6.5 16t6.5-16z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M50 78v8" stroke="#d9546f" stroke-width="1.6" stroke-linecap="round"/>',
-      oops: '<path d="M41 76q3-3 6 0t6 0t6 0" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M80 30q-5 7 0 9q5-2 0-9z" fill="#8fd3ff" stroke="' + INK + '" stroke-width="1.8"/>',
-      think: '<path d="M50 70v3" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="3.2" ry="3.6" fill="#3b1d24" stroke="' + INK + '" stroke-width="2"/>',
+      calm: '<path d="M43.5 70q3.2 3.6 6.5 0.4q3.3 3.2 6.5-0.4" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M47.6 72.4q2.4 5.6 4.8 0" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
+      happy: '<path d="M41 69.5q9 12 18 0z" fill="#4a1f2a" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M45 73q0 13 5 13t5-13q-5 2.4-10 0z" fill="' + TONGUE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M50 75.5v6" stroke="#e0607a" stroke-width="1.4" stroke-linecap="round"/>',
+      oops: '<path d="M43 73q2.3-2.6 4.6 0t4.7 0t4.7 0" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<path d="M82 33q-5 7.5 0 9.5q5-2 0-9.5z" fill="#9ad8ff" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>',
+      think: '<ellipse cx="50" cy="73" rx="2.8" ry="3.2" fill="#4a1f2a" stroke="' + INK + '" stroke-width="1.8"/>',
     }[mood] || "";
     return '<svg class="mascot mascot-' + mood + '" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Kuromame">' +
-      // ears
-      '<path d="M17 47L16 9q2-3 5-1l25 19z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M83 47L84 9q-2-3-5-1L54 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M22 36l-1-19l16 12z" fill="#7d7478"/><path d="M78 36l1-19l-16 12z" fill="#7d7478"/>' +
-      // collar
-      '<path d="M22 84q28 16 56 0l2 9q-30 17-60 0z" fill="#d7df3c" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M22 89q28 15 57 0" fill="none" stroke="' + INK + '" stroke-width="2.4"/>' +
-      // head
-      '<path d="M50 20c22 0 37 15 37 36s-16 32-37 32s-37-11-37-32s15-36 37-36z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3"/>' +
-      // white cheeks and muzzle (urajiro)
-      '<path d="M17 64q8-10 20-6q7-4 13-3q6-1 13 3q12-4 20 6q-4 22-33 24q-29-2-33-24z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      // eyebrow spots
-      '<ellipse cx="36" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/><ellipse cx="64" cy="41" rx="5" ry="3.4" fill="' + WHITE + '"/>' +
+      // ears: soft, rounded tips
+      '<path d="M20 46C13 33 12 18 17 9.5c1.6-2.6 4.4-3 6.6-1.4C30 13 37 20 42 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M80 46C87 33 88 18 83 9.5c-1.6-2.6-4.4-3-6.6-1.4C70 13 63 20 58 27z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M23.5 36c-3.5-7-4-14-2-19c4 2.8 9 7.5 12.5 12z" fill="' + EAR + '"/>' +
+      '<path d="M76.5 36c3.5-7 4-14 2-19c-4 2.8-9 7.5-12.5 12z" fill="' + EAR + '"/>' +
+      // collar with a little tag
+      '<path d="M24 84q26 13 52 0l1.5 7.5q-27.5 14.5-55 0z" fill="#e2e84a" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M24.5 88.2q25.5 12.6 52.5 0" fill="none" stroke="' + INK + '" stroke-width="2"/>' +
+      // head: wide and round
+      '<path d="M50 22c24 0 41 14 41 35c0 19-18 30-41 30S9 76 9 57c0-21 17-35 41-35z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
+      '<circle cx="50" cy="95" r="4.2" fill="#ffcf3f" stroke="' + INK + '" stroke-width="2"/>' +
+      // white cheeks and muzzle (urajiro), puffy
+      '<path d="M13 63c0-9 10-12 19-7.5c6-3.6 12-4.2 18-3c6-1.2 12-.6 18 3c9-4.5 19-1.5 19 7.5c0 14-15 23-37 23S13 77 13 63z" fill="' + WHITE + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+      // eyebrow dots
+      '<ellipse cx="35" cy="42.5" rx="4.4" ry="3.4" fill="' + WHITE + '"/><ellipse cx="65" cy="42.5" rx="4.4" ry="3.4" fill="' + WHITE + '"/>' +
+      // blush
+      '<ellipse cx="25" cy="67" rx="6" ry="3.6" fill="#ff9fb3" opacity=".8"/><ellipse cx="75" cy="67" rx="6" ry="3.6" fill="#ff9fb3" opacity=".8"/>' +
       eyes +
       // nose
-      '<path d="M42.5 64q0-5 7.5-5t7.5 5q0 5-7.5 6.5q-7.5-1.5-7.5-6.5z" fill="' + INK + '"/><ellipse cx="47.5" cy="62" rx="2.2" ry="1.2" fill="#666"/>' +
+      '<path d="M45 62.5q5-3.4 10 0q-.6 4.6-5 5.6q-4.4-1-5-5.6z" fill="' + INK + '"/><ellipse cx="48.2" cy="62.6" rx="1.7" ry=".9" fill="#77777f"/>' +
+      '<path d="M50 68v1.6" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>' +
       mouth + "</svg>";
   }
 
