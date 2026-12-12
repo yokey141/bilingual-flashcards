@@ -791,3 +791,12 @@ body.drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
 .acct-err:empty { margin: 0; min-height: 0; }
 .acct-who { display: flex; align-items: center; gap: 12px; }
 .acct-name { font-size: 1.3rem; font-weight: 700; }
+
+/* Account on the welcome screen */
+.start-acct { width: 100%; box-sizing: border-box; text-align: left; color: var(--ink, #18181b); }
+.start-acct .acct-form { max-width: none; }
+.start .panel.start-acct.in, .start-acct.in { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: inherit; text-align: center; }
+.acct-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.5); border-radius: 999px; padding: 4px 14px 4px 6px; font-size: 0.95rem; }
+.acct-chip .ico { width: 22px; height: 22px; }
+.acct-stay { display: flex !important; align-items: center; gap: 8px; font-weight: 600 !important; margin-top: 12px !important; }
+.acct-stay input { width: 18px; height: 18px; margin: 0; accent-color: var(--green, #3e8e7c); }

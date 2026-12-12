@@ -566,6 +566,8 @@
       "settings.off": "Off",
       "acct.title": "Account",
       "acct.navOut": "Log in",
+      "acct.introStart": "Log in to keep your progress on your laptop and phone. You can also skip this and just start.",
+      "acct.stay": "Keep me logged in on this device",
       "acct.intro": "Log in with the same username and password on your laptop and phone, and your words, progress, streak and photocards stay the same on both.",
       "acct.login": "Log in",
       "acct.signup": "Create account",
@@ -829,6 +831,8 @@
       "settings.off": "オフ",
       "acct.title": "アカウント",
       "acct.navOut": "ログイン",
+      "acct.introStart": "ログインすると、パソコンとスマホで学習記録が同じになります。ログインせずにそのまま始めることもできます。",
+      "acct.stay": "この端末でログインしたままにする",
       "acct.intro": "パソコンとスマホで同じユーザー名とパスワードでログインすると、単語・学習記録・連続記録・フォトカードが両方で同じになります。",
       "acct.login": "ログイン",
       "acct.signup": "アカウント作成",
@@ -2491,6 +2495,13 @@
   // syncState.user = { uid, name, idToken, refresh, exp } while logged in.
   let syncState = load(KEY.sync, { user: null, last: 0 });
   if (!syncState.user) syncState = { user: null, last: 0 }; // older copies kept a sync code here
+  // "Keep me logged in" off: the login only lasts until the app/browser is closed.
+  try {
+    if (syncState.user && syncState.temp && !sessionStorage.getItem("bf.v2.tempLogin")) {
+      syncState = { user: null, last: 0 };
+      save(KEY.sync, syncState);
+    }
+  } catch (e) {}
   let syncBusy = false;
   let syncAgain = false;
   let syncTimer = null;
@@ -2588,18 +2599,20 @@
     if (!typing && !/^#\/(study|practice|add|deck)\//.test(location.hash + "/")) render();
   }
 
-  function syncPanelHtml() {
+  function syncPanelHtml(onStart) {
     if (!window.Sync || !window.Sync.configured()) return '<p class="help" style="margin:0">' + esc(t("sync.notReady")) + "</p>";
     const u = syncState.user;
+    if (u && onStart) return '<div class="acct-chip">' + ico("user") + "<span>" + esc(t("acct.loggedInAs")) + " <b>" + esc(u.name) + "</b></span></div>";
     if (!u) {
       const signup = authTab === "signup";
-      return '<p style="margin-top:0">' + esc(t("acct.intro")) + "</p>" +
+      return '<p style="margin-top:0">' + esc(onStart ? t("acct.introStart") : t("acct.intro")) + "</p>" +
         seg("authTab", [["login", t("acct.login")], ["signup", t("acct.signup")]], authTab) +
         '<form id="acct-form" class="acct-form" novalidate>' +
         '<label for="acct-name">' + esc(t("acct.name")) + '</label><input type="text" id="acct-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60">' +
         (signup ? '<p class="help">' + esc(t("acct.nameHelp")) + "</p>" : "") +
         '<label for="acct-pw">' + esc(t("acct.password")) + '</label><input type="password" id="acct-pw" autocomplete="' + (signup ? "new-password" : "current-password") + '" maxlength="100">' +
         (signup ? '<label for="acct-pw2">' + esc(t("acct.password2")) + '</label><input type="password" id="acct-pw2" autocomplete="new-password" maxlength="100"><p class="help">' + esc(t("acct.pwHelp")) + "</p>" : "") +
+        '<label class="acct-stay"><input type="checkbox" id="acct-stay" checked> ' + esc(t("acct.stay")) + "</label>" +
         '<p class="acct-err" id="acct-err" role="alert"></p>' +
         '<button type="submit" class="btn-primary" id="acct-go">' + esc(signup ? t("acct.signupGo") : t("acct.loginGo")) + "</button></form>";
     }
@@ -2611,7 +2624,8 @@
   function refreshAccountUi() {
     const panel = document.getElementById("sync-panel");
     if (panel) {
-      panel.innerHTML = syncPanelHtml();
+      panel.innerHTML = syncPanelHtml(!!panel.closest("#start"));
+      panel.classList.toggle("in", !!syncState.user);
       wireSyncPanel();
     }
     buildDrawer();
@@ -2636,6 +2650,7 @@
       const signup = authTab === "signup";
       const name = window.Sync.cleanName($("acct-name").value);
       const pw = $("acct-pw").value;
+      const stay = !$("acct-stay") || $("acct-stay").checked;
       if (!name) return err("name");
       if (pw.length < 6) return err("weak");
       if (signup && pw !== $("acct-pw2").value) return err("match");
@@ -2646,6 +2661,11 @@
       (signup ? window.Sync.signUp(name, pw) : window.Sync.logIn(name, pw))
         .then((user) => {
           syncState = { user, last: 0 };
+          if (!stay) syncState.temp = true;
+          try {
+            if (stay) sessionStorage.removeItem("bf.v2.tempLogin");
+            else sessionStorage.setItem("bf.v2.tempLogin", "1");
+          } catch (e3) {}
           save(KEY.sync, syncState);
           refreshAccountUi();
           toast(t(signup ? "acct.welcome" : "acct.welcomeBack", { n: user.name }));
@@ -2801,6 +2821,12 @@
   function startKeys(e) {
     if (e.key === "Escape") closeStart();
   }
+  // Log in / create account right on the welcome screen (or a small "logged in as" line).
+  function startAccountHtml() {
+    if (!window.Sync || !window.Sync.configured()) return "";
+    if (document.querySelector("#app #sync-panel")) return ""; // the page underneath already shows it
+    return '<div class="panel start-acct' + (syncState.user ? " in" : "") + '" id="sync-panel">' + syncPanelHtml(true) + "</div>";
+  }
   function showStart(newWord) {
     if (newWord || !startWord || startWord.deck.lang !== settings.mode) startWord = pickWordForYou(startWord && startWord.card.word);
     if (!startEl) {
@@ -2835,6 +2861,7 @@
       '<div class="start-hero"><div class="start-halo">' + mascot("happy", 116) + "</div><h1 class=\"start-title\">" + logo(44) + '</h1><div class="start-tag">' + esc(t("start.tagline")) + "</div></div>" +
       (treatNews ? '<div class="start-note">' + ico("bone") + esc(t("streak.saved", { n: treatNews })) + "</div>" : "") +
       '<div class="start-streak' + (done ? " done" : "") + '">' + ico("paw") + ' <b>' + n + "</b> " + esc(t("streak.unit", { n })) + " · " + esc(done ? t("streak.doneToday") : n ? t("start.keepItUp") : t("streak.zero")) + "</div>" +
+      startAccountHtml() +
       word +
       '<button type="button" id="start-go" class="btn btn-primary btn-big start-go">' + esc(t("start.go")) + " →</button>" +
       '<button type="button" id="start-close" class="linkish">' + esc(t("start.browse")) + "</button></div>";
@@ -2855,9 +2882,10 @@
         showStart(true);
       }
     }));
+    if (startEl.querySelector("#sync-panel")) wireSyncPanel();
     fitOneLine(startEl);
     const go = startEl.querySelector("#start-go");
-    if (go) go.focus();
+    if (go && !startEl.querySelector("#acct-form")) go.focus();
   }
 
   // ---------- Router ----------
